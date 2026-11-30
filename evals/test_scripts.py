@@ -54,10 +54,29 @@ class Allowlist(unittest.TestCase):
            "find . -exec rm {} +", "git push origin main", "git -C /tmp log", "git config user.email", "ls > out.txt",
            "grep x README.md | tee out.txt", "python3 -c 'print(1)'", "rm -rf .", "sort -o README.md README.md",
            "grep x README.md\nrm -rf .", "/bin/grep x README.md", "grep 'x", "", "grep x README.md | xargs rm",
-           "grep x README.md & sleep 9", "grep x < /etc/hosts"]
+           "grep x README.md & sleep 9", "grep x < /etc/hosts",
+           # writes a file or changes a ref (F-25-A08)
+           "uniq README.md out.txt", "sort -oREADME.md README.md", "sort --compress-program=sh README.md",
+           "git log --output=out.txt", "git diff --output=out.txt", "git show --output=out.txt HEAD",
+           "git tag -d v1.0.0", "git tag pwned", "git tag -f v1.0.0 HEAD", "git tag --delete v1.0.0",
+           # reads outside the repo, or a secret-shaped file inside it (F-25-A01)
+           "grep -eroot /etc/passwd", "grep -e root /etc/passwd", "grep --regexp=root /etc/passwd",
+           "ls | grep root /etc/passwd", "grep -f /etc/passwd README.md", "wc --files0-from=/etc/hosts",
+           "wc --files0-from=list.txt", "git show HEAD:.env", "git show HEAD:certs/prod.pem", "grep -r password .",
+           "grep -r password", "grep -R password ./", "cat {,/etc/passwd}", "ls .*", "cat .*/secrets.txt",
+           "cat .e*", "jq -n --rawfile a README.md .", "jq -f prog.jq README.md", "diff --from-file=/etc/hosts README.md",
+           "grep --include=*.pem -r KEY config"]
+    ALSO_OK = ["git tag", "git tag -l", "git tag -l 'v1.*'", "git tag --list --sort=-creatordate", "git tag --contains HEAD",
+               "uniq -c", "sort README.md | uniq -c | sort -rn | head -5", "uniq -f 1 README.md",
+               "grep -rn --include=*.py shell=True .", "grep -rli myteebox skills | wc -l | tr -d ' '",
+               "grep -e 'href=/docs' README.md", "grep -c 'src=/x' README.md", "grep -n 'grep -eroot /etc/passwd' evals/test_scripts.py",
+               "grep -n -- '--kind audit' skills/repo-command-center/SKILL.md", "grep -A 2 -n allowlist README.md",
+               "find . -name '.*' -type f", "cut -d / -f 1 README.md", "tr -d '/'", "git log -1 --format=%H",
+               "git show --stat HEAD", "git diff --name-only v1.0.0..HEAD", "ls .github/workflows 2>/dev/null",
+               "jq -r '.fixtures | length' evals/evals.json"]
 
     def test_stored_commands_pass(self):
-        for c in self.OK:
+        for c in self.OK + self.ALSO_OK:
             self.assertIsNone(check_command(c), c)
 
     def test_hostile_commands_rejected(self):
