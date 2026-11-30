@@ -91,7 +91,7 @@ the top of each report:
 
 Always emit this block, in every report. It costs nothing and it's the
 contract every future run depends on. If the prior report predates the block
-(hand-check: the Aug 1 and Aug 4 MyTeeBox reports don't have it), fall back to
+(reports generated before the block existed have none), fall back to
 scraping the badge values from the header markup and say in the delta strip
 that the comparison is partial.
 

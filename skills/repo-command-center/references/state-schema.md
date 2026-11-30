@@ -39,7 +39,7 @@ across machines.
 ```json
 {
   "schema": 1,
-  "repo": "myteebox",
+  "repo": "acme-app",
   "runs": [
     {"date":"2026-08-13","commit":"bf0a3ce","readiness":54,"criticals":3,
      "violations":9,"coverage":"4%","owasp":{"fail":2,"risk":4,"pass":2,"na":2}}
