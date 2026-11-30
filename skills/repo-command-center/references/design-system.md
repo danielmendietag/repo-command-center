@@ -1,15 +1,14 @@
 # Design System Extraction
 
-> **How this is applied in v2.** Put the derived values in the content file's `palette.dark` / `palette.light`; `scripts/rcc_check.py` measures contrast for both. HTML and SVG shown below illustrate
-> what the renderer emits; you do not write them. See `content-schema.md`.
-
 The report should look like it belongs to the project it describes. Read this
-before writing the shell's `:root` block.
+before filling the content file's `palette` (`palette.dark` and
+`palette.light`; `content-schema.md` has the shape).
 
 ## Where to look
 
 Search in this order and stop at the first source that yields a coherent
-palette. Record which source you used — it goes in the report footer.
+palette. Record which source you used in `palette.source` — it is shown in
+the report footer.
 
 | Stack | Look in |
 |---|---|
@@ -37,7 +36,7 @@ Someone reading in a bright room deserves the same theming as someone reading
 at night, and a default-looking light mode makes the whole thing look
 half-finished.
 
-Dark is the default (`<body data-theme="dark">`) because these are read for
+Dark is the default because these are read for
 long stretches, but the light palette is a first-class deliverable.
 
 Map like this, for each theme:
@@ -76,32 +75,25 @@ Every foreground/background pair must clear **4.5:1** for body text and
 **3:1** for large text and UI borders — checked separately for each theme.
 A palette that passes dark and fails light has failed.
 
-Compute the ratio rather than eyeballing it:
-
-```python
-def lum(h):
-    h=h.lstrip('#'); r,g,b=[int(h[i:i+2],16)/255 for i in (0,2,4)]
-    f=lambda c: c/12.92 if c<=0.03928 else ((c+0.055)/1.055)**2.4
-    return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b)
-def ratio(a,b):
-    la,lb=lum(a),lum(b)
-    return (max(la,lb)+0.05)/(min(la,lb)+0.05)
-```
+Do not eyeball it: `scripts/rcc_check.py` computes the ratio for every text
+colour on every surface in both themes and fails the run below 4.5:1. It does
+not measure the 3:1 pairs, so those stay yours to check.
 
 Brand colors are chosen for buttons, not body text, and often fail badly in
 one theme or the other. If a brand color cannot be made to work in a theme,
-keep that theme's default accent and note it in the footer. A report nobody
+keep that theme's default accent and note it in `palette.source`. A report nobody
 can read is worse than a generic-looking one.
 
 ## When there's no design system
 
 Plenty of repos have none — APIs, libraries, infra. Do not invent one. Use the
-shell's defaults and note "no design system detected" in the footer. Do not
+shell's defaults (omit `palette`) and say "no design system detected" in the
+limitations. Do not
 reach for the language's logo colors (Go cyan, Rust orange); it reads as a
 gimmick and tells the reader nothing.
 
 ## Record what you did
 
-In the footer: which file the palette came from, and whether any color was
+In `palette.source`: which file the palette came from, and whether any color was
 adjusted for contrast. Someone will ask why the report is teal, and the answer
 should be in the report.

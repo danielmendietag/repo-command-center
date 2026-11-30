@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 
 SCHEMA = 2
 BAND_HOURS = {'~15m': 0.25, '~1h': 1, '~half day': 4, '~multi-day': 16}
@@ -25,6 +26,50 @@ TAB_ORDER = [('arch', '01', 'Architecture', 'Arquitectura'), ('stack', '02', 'Te
              ('target', '09', '100% Target', 'Meta 100%'), ('docs', '10', 'Usage & Docs', 'Uso y documentación'),
              ('road', '11', 'Roadmap', 'Hoja de ruta'), ('dist', '12', 'Distribution', 'Distribución'),
              ('integ', '13', 'Integrations', 'Integraciones'), ('brief', '14', 'Repo Briefing', 'Briefing del repo')]
+
+
+POINTER = '.rcc-record'
+
+
+def record_dir(top):
+    """The record directory of a target root: the path in .rcc-record if that file exists,
+    otherwise reports/. The lookup order is stated in SKILL.md, Step 0. Raises ValueError
+    for a pointer that is not a relative path."""
+    pointer = os.path.join(top, POINTER)
+    if not os.path.isfile(pointer):
+        return os.path.join(top, 'reports')
+    with open(pointer, encoding='utf-8') as f:
+        rel = next((line.strip() for line in f if line.strip()), '')
+    if not rel:
+        raise ValueError(f'{pointer} is empty; it must hold the record directory, relative to the target root')
+    if rel.startswith('~') or os.path.isabs(rel):
+        raise ValueError(f'{pointer} holds {rel!r}: the pointer must be a path relative to the target root, '
+                         'because an absolute or home-relative path means something else on another machine')
+    return os.path.normpath(os.path.join(top, rel))
+
+
+def resolve_root(state, given=None, default=None):
+    """Where the verify commands run. An explicit root wins. Otherwise, when the current
+    directory is inside a git repository whose record (see record_dir) is this state file,
+    that repository's top level. Otherwise `default`, or the parent of the state file's
+    directory, which is the repo only when the record sits in reports/."""
+    if given:
+        return os.path.abspath(given)
+    fallback = os.path.abspath(default or os.path.join(os.path.dirname(os.path.abspath(state)), '..'))
+    try:
+        p = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
+    except OSError:
+        return fallback
+    top = p.stdout.strip() if p.returncode == 0 else ''
+    if not top:
+        return fallback
+    try:
+        candidate = os.path.join(record_dir(top), 'rcc-state.json')
+    except ValueError as e:
+        raise SystemExit(f'refused: {e}')
+    if os.path.exists(candidate) and os.path.exists(state) and os.path.samefile(candidate, state):
+        return top
+    return fallback
 
 
 def load_json(path):
@@ -403,6 +448,33 @@ def is_resolved(expect, result):
     if expect in ('empty', 'absent'):
         return result == ''
     return result == expect
+
+
+# Exit codes that mean "this program could not answer", as opposed to "the answer is no".
+# grep 1 = no match, test 1 = false, ls on a missing path = "it is not there": all normal answers.
+_ERROR_FROM = {'grep': 2, 'jq': 2, 'git': 2, 'find': 2, 'cat': 1, 'wc': 1, 'stat': 1}
+
+
+def could_not_run(cmd, returncode):
+    """Why an exit status means the verify command could not run, or None when its output
+    is an answer. Under sh a pipeline's status is its last stage's, so that stage decides."""
+    if returncode in (126, 127):
+        return f'exit {returncode}: command not found or not executable'
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:
+        return None
+    last = 0
+    for i, t in enumerate(toks):
+        if t == '|':
+            last = i + 1
+    prog = toks[last] if last < len(toks) else ''
+    floor = _ERROR_FROM.get(prog)
+    if floor is not None and returncode >= floor:
+        return f'exit {returncode} from {prog}: the command could not run (path gone, bad arguments or missing tool)'
+    return None
 
 
 # ----------------------------------------------------------------- contrast

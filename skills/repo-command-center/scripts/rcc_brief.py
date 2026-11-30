@@ -28,21 +28,23 @@ def main():
     run = runs[-1] if runs else {}
     items = st.get('findings', []) + st.get('structuralGaps', [])
     by = lambda s: [i for i in items if i.get('status', 'open') == s]
-    op, done, unc = by('open'), by('done'), by('unchecked')
-    ow = run.get('owasp', {})
+    op, done, unc, stale = by('open'), by('done'), by('unchecked'), by('stale')
+    ow = run.get('owasp') or {}
     print(f"{st.get('repo', '?')} · {run.get('date', '?')} · commit {run.get('commit') or 'none'} · skill {run.get('skillVersion', '?')}")
-    line = f"readiness {run.get('readiness', 'n/a')}%"
+    line = f"readiness {run['readiness']}%" if run.get('readiness') is not None else 'readiness not yet judged'
     if len(runs) > 1 and isinstance(runs[-2].get('readiness'), (int, float)) and isinstance(run.get('readiness'), (int, float)):
         d = run['readiness'] - runs[-2]['readiness']
         line += f" ({'+' if d >= 0 else ''}{d} since {runs[-2].get('date')})"
-    print(line + f" · criticals {run.get('criticals', 'n/a')} · OWASP {run.get('owaspEdition', '?')}: {ow.get('fail', 0)} fail, {ow.get('risk', 0)} at risk")
-    print(f"items: {len(op)} open · {len(done)} done · {len(unc)} unchecked")
+    print(line + f" · criticals {run.get('criticals', 'n/a')} · OWASP {run.get('owaspEdition') or '?'}: {ow.get('fail', 0)} fail, {ow.get('risk', 0)} at risk")
+    print(f"items: {len(op)} open · {len(done)} done · {len(unc)} unchecked · {len(stale)} stale")
     lv = st.get('lastVerify') or {}
     if lv:
         if lv.get('closed'):
             print('  closed since last check: ' + ', '.join(lv['closed']))
         if lv.get('regressed'):
             print('  REGRESSED: ' + ', '.join(lv['regressed']))
+        for r in lv.get('stale', []):
+            print(f"  STALE verify for {r['id']}: {r['reason']}")
         for r in lv.get('rejected', []):
             print(f"  REJECTED verify for {r['id']}: {r['reason']}")
     if op:
