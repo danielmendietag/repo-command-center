@@ -60,7 +60,7 @@ Requires Claude Code, Python 3 (standard library only), and git for watch and fi
 **Personal — every repo on your machine**
 
 ```bash
-git clone <this-repo> repo-command-center
+git clone https://github.com/danielmendietag/repo-command-center.git
 cp -r repo-command-center/skills/repo-command-center ~/.claude/skills/
 ```
 
