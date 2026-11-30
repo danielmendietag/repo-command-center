@@ -1,11 +1,10 @@
 # Implementation Prompts
 
-> **How this is applied in v2.** Prompt bodies and the briefing live in `rcc-state.json` (`prompts[].body`, `briefing`); the renderer places each prompt in its tab and writes the per-prompt files. HTML and SVG shown below illustrate
-> what the renderer emits; you do not write them. See `content-schema.md`.
-
-Read before writing any tab's actions block. Prompts are **not** a separate
-tab — each one lives at the bottom of the tab whose finding it addresses, so
-the reader goes from problem to fix without navigating away.
+Read before writing prompts. Prompt bodies and the briefing live in
+`rcc-state.json` (`prompts[].body`, `briefing`). Prompts are **not** a
+separate tab — the renderer places each one at the bottom of the tab named in
+its `tab` field, the tab whose finding it addresses, so the reader goes from
+problem to fix without navigating away.
 
 ## What makes a generated prompt worth anything
 
@@ -26,18 +25,17 @@ test command, house rules from CLAUDE.md or CONTRIBUTING. Repeating that
 paragraph inside sixteen prompts bloats the report and buries the part that
 differs. Instead:
 
-1. Write it **once** into the Repo Briefing tab (`{{REPO_BRIEFING}}`).
-2. Prompts in the HTML start at **Finding** and assume the briefing was
-   pasted first. Each actions block carries one line saying so.
-3. The **markdown files** in `reports/<repo>-prompts/` inline the briefing in
+1. Write it **once**, into `briefing` in the state file.
+2. Prompt bodies start at **Finding** and assume the briefing was pasted
+   first; the renderer says so in each tab.
+3. The per-prompt files (`rcc_render.py --prompts`) inline the briefing in
    full, because those get attached to tickets and opened in isolation.
 
-So the HTML is deduplicated and the files are self-contained. Do not collapse
-these into one behaviour.
+So never paste the briefing into a prompt body.
 
 ## Anatomy
 
-Six parts in the HTML (the briefing being the seventh, hoisted out). Keep the
+Six parts (the briefing being the seventh, hoisted out). Keep the
 order — it front-loads context before instruction, which is how agents stay
 on-scope.
 
@@ -67,8 +65,8 @@ single-quote in the department filter.
 ### Show the code
 
 Where a prompt targets specific lines, put them in the report next to it — a
-`.code` block with the current state, and where the fix is mechanical, a diff
-showing the proposed replacement. A developer deciding whether to pick up a
+`snippet` block with the current state, and where the fix is mechanical, a
+`diff` block showing the proposed replacement. A developer deciding whether to pick up a
 prompt should be able to see what they'd be touching without opening the repo.
 
 The prompt body itself stays text (it gets pasted into an agent); the snippet
@@ -76,18 +74,11 @@ sits beside it in the tab. Redact secrets in both.
 
 ## Placement
 
-Prompts render in an actions block at the end of their source tab:
-
-```
-<div class="actions-h">Addressing this — 4 prompts</div>
-<p class="actions-note">...one line on what these cover and their order...</p>
-<p class="briefing-ref">Each assumes the Repo Briefing tab has been pasted first.</p>
-<details class="prompt">...</details>
-```
-
-Collapsed by default (`<details>`), so a reader scanning findings isn't
-walled off from the next tab by a screen of prompt text. Tabs with no
-actionable findings get no actions block — not an empty one.
+Prompts render at the end of their source tab, collapsed by default, so a
+reader scanning findings isn't walled off from the next tab by a screen of
+prompt text. Give the tab a `note`: one line on what its prompts cover and
+their order. A tab with no actionable findings gets no prompts — do not write
+one to fill it.
 
 The Repo Briefing tab holds the shared context plus an index of every prompt
 in dependency order, with the tab each one lives in.
@@ -157,15 +148,9 @@ that in a total hides it.
 
 ## Cross-linking
 
-Every prompt anchors: `<details class="prompt" id="P-07">`. Every reference to
-a prompt elsewhere in the report is a live link:
-
-```html
-<a class="xref" href="#viol:P-07">P-07</a>
-```
-
-The `tab:anchor` form switches tab and scrolls (the shell provides the
-handler). This runs both ways — findings link to their prompts, and each
+Every reference to a prompt or a finding elsewhere in the report is a live
+link: write `[[P-07]]` or `[[V-03]]` (`content-schema.md`) and the renderer
+builds it. This runs both ways — findings link to their prompts, and each
 prompt's Finding section links back to the tab where the evidence lives.
 
 The Target tab is the worst offender when this is skipped: fourteen rows each
@@ -184,7 +169,7 @@ without having changed anything.
 **Confidence is separate from provenance.** "Nine files exceed 700 lines" and
 "the core⇄auth cycle blocks the multi-app plan" are both observed, but the
 first is a count and the second is an architectural judgment that could be
-wrong. Add `<span class="conf med">medium confidence</span>` to judgment
+wrong. Add `{conf:med}` to judgment
 claims — anything about consequence, cause, or what a change will achieve.
 Counts, versions, and file contents don't need it; their provenance badge
 already says everything.
@@ -194,16 +179,11 @@ let the reader weigh it.
 
 ## Status across runs
 
-On a delta run (see `baseline-diff.md`), prompts carry status:
-
-```html
-<details class="prompt done" id="P-06">
-  <summary>... <span class="st done">done</span> ...</summary>
-```
-
-Completed prompts stay in place, collapsed and struck through. Don't remove
-them — visible progress is most of why someone re-runs this. New prompts get
-`<span class="st new">new</span>` and IDs continuing the global sequence.
+On a delta run (see `baseline-diff.md`), prompts carry the status their
+verify command returned. Completed prompts stay in the record and render in
+place, collapsed and struck through. Don't remove them — visible progress is
+most of why someone re-runs this. New prompts get IDs continuing the global
+sequence.
 
 ## What never goes in a prompt
 
@@ -224,5 +204,6 @@ per-tab — `P-01` through `P-16` regardless of which tab each sits in. That's
 what makes the Repo Briefing index meaningful and keeps the ordering rules
 above enforceable.
 
-Write each prompt to `reports/<repo-name>-prompts/P-01-short-slug.md` with
-the briefing inlined, and mention the folder when delivering the report.
+`rcc_render.py --prompts` writes each prompt to
+`reports/<repo-name>-prompts/P-01-short-slug.md` with the briefing inlined;
+mention the folder when delivering them.

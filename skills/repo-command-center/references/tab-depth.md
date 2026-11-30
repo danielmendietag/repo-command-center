@@ -1,11 +1,10 @@
 # Tab Depth Requirements
 
-> **How this is applied in v2.** Each requirement below is met with blocks in the content file: snippets by path and line range, tables, figures by kind. HTML and SVG shown below illustrate
-> what the renderer emits; you do not write them. See `content-schema.md`.
-
 Read during Step 3, before writing any tab. This is the contract for what
 "complete" means. A tab that meets its minimum is finished; one that doesn't
-is a stub with good typography.
+is a stub with good typography. Each requirement is met with blocks in the
+content file (`content-schema.md`): snippets by path and line range, tables,
+figures by kind.
 
 ## The standard
 
@@ -35,28 +34,15 @@ specific claim. Rules:
   broad — split it.
 - **Line numbers preserved**, and the filename in the header, so a reader can
   open it.
-- **Mark the relevant lines** with `.hl` rather than making the reader hunt.
+- **Mark the relevant lines** with `hl` rather than making the reader hunt.
 - **Never include secrets.** If the finding is a committed credential, show
   the surrounding line with the value redacted (`apiKey: "AIza••••••••"`) and
   say where it is. A report that reproduces the secret has widened the leak —
   and these get emailed.
-- **Diffs for proposed changes.** `.del` rows for what's there, `.add` rows
-  for what replaces it. A before/after diff communicates a fix faster than a
+- **Diffs for proposed changes.** A `diff` block: `-` lines for what's there,
+  `+` lines for what replaces it. A before/after diff communicates a fix faster than a
   paragraph describing it.
 - **Caption every block** with what it proves.
-
-```html
-<div class="code">
-  <div class="code-hd">
-    <span class="fname">lib/features/auth/auth_repository.dart</span>
-    <span class="loc">L88–96</span>
-    <span class="tagline">V-02</span>
-    <button class="copy" type="button">Copy</button>
-  </div>
-  <pre><span class="row"><span class="ln">88</span>  Future&lt;User&gt; signIn(...) async {</span><span class="row hl"><span class="ln">89</span>    final db = FirebaseFirestore.instance;</span></pre>
-  <div class="cap">Infrastructure reached directly from the feature layer.</div>
-</div>
-```
 
 ---
 

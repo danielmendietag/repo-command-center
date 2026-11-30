@@ -92,8 +92,7 @@ the top of each report:
 </script>
 ```
 
-Always emit this block, in every report. It costs nothing and it's the
-contract every future run depends on. If the prior report predates the block
+The renderer embeds this block in every report. If the prior report predates the block
 (reports generated before the block existed have none), fall back to
 scraping the badge values from the header markup and say in the delta strip
 that the comparison is partial.
@@ -133,21 +132,14 @@ specifically rather than folding them into the general violations count.
 
 ## Rendering
 
-A delta strip under the header badges. For each metric, prior → current with
-direction and an accessible marker (never color alone):
+A delta strip under the header badges: for each metric, prior → current with
+direction. You supply it as `delta.items` in the content file
+(`content-schema.md`); the renderer draws it with a marker that never relies
+on colour alone.
 
-```html
-<div class="delta">
-  <span class="d-item">Readiness <b>61% → 68%</b> <span class="up">▲ 7</span></span>
-  <span class="d-item">Criticals <b>4 → 2</b> <span class="up">▼ 2</span></span>
-  <span class="d-item">Violations <b>7 → 8</b> <span class="down">▲ 1 new</span></span>
-  <span class="d-sub">vs 2026-08-04 · 23 commits · 5 of 19 prompts landed</span>
-</div>
-```
-
-Note the direction semantics differ per metric — criticals falling is good,
-readiness falling is bad. Use `.up` for *improved* and `.down` for *regressed*,
-not for the arithmetic sign, and make the arrow glyph match the number's
+Direction semantics differ per metric — criticals falling is good, readiness
+falling is bad. `improved` says whether the change is an improvement, not what
+the arithmetic sign is, and the arrow glyph in `mark` matches the number's
 actual direction. Getting this backwards is worse than omitting it.
 
 Additionally:
