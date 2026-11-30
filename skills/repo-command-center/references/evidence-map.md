@@ -57,6 +57,15 @@ git ls-files | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -25
 git ls-files | wc -l
 ```
 
+Without git (an extracted archive, a plain folder) — the same census with `find`:
+```bash
+find . -type f -not -path '*/node_modules/*' -not -path '*/.git/*' -not -name '.env*' \
+  | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -25
+find . -type f -not -path '*/node_modules/*' -not -path '*/.git/*' | wc -l
+```
+A non-git target has no history, branches or PRs: say so in the report and
+use file modification dates only as weak evidence.
+
 **Node / TypeScript** — `package.json` (deps, scripts, engines), lockfile for
 resolved versions, `tsconfig.json` for `strict`, `.eslintrc*`, `jest.config*`/
 `vitest.config*`. Check `npm ls --depth=0` only if `node_modules` already

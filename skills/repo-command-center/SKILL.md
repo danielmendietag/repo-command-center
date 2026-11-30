@@ -148,9 +148,10 @@ is a deliberate blocking step: the report makes forward-looking claims
 (roadmap, target state, distribution model) that no repo contains, and
 guessing at them produces confident fiction.
 
-Ask only what the sweep left open. Batch the questions into one message —
-5–8 maximum, each with your best inferred default so the user can accept
-rather than compose. Structure it like this:
+Ask only what the sweep left open. Batch the questions into one message,
+each with your best inferred default so the user can accept rather than
+compose. How many to ask is set in one place: the documentation bands in
+`references/interview.md`. Structure it like this:
 
 ```
 I've read the repo. Here's what I found, and what I still need from you:
@@ -197,9 +198,9 @@ and who owns them is often the most valuable thing you learn. A monorepo needs
 its intended package boundaries, since cycles are only violations against an
 intended acyclic graph.
 
-Keep the total at **8–12**. Below eight leaves value on the table for a report
-this expensive; above twelve and people skip the interview entirely, which
-costs more than any unasked question.
+Stay inside the budget `references/interview.md` gives for this repo's
+documentation level. Too few leaves value on the table; too many and people
+skip the interview entirely, which costs more than any unasked question.
 
 **Lifecycle stage is the highest-variance answer.** Never apply production
 standards to a PoC — a report telling someone their two-week spike has
@@ -236,7 +237,7 @@ in one language is not.
 `<script type="application/json" id="rcc-state">` with its headline metrics
 and prompt list. It costs nothing and every future delta run depends on it.
 
-**State the limitations.** Fill `{{LIMITATIONS_LIST}}` with what this analysis
+**State the limitations.** Fill `{{LIMITATIONS_EN}}` and `{{LIMITATIONS_ES}}` with what this analysis
 could not see: production configuration, runtime behaviour, deployed-vs-committed
 state of rules and infra, CI secrets, real data shapes, anything requiring
 credentials. OWASP marks Not Assessable per row, but a reader needs the global
@@ -367,6 +368,10 @@ verified and mark the rest unverified.
 - Write for a technical lead who is smart but has not read this code.
 
 ## Step 4: Write out and deliver
+
+If the target is not a git repository, or is itself a package that gets
+zipped or published, ask where `reports/` should go before writing — the
+default location would ship the report inside the thing it describes.
 
 Write four things:
 
