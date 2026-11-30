@@ -32,9 +32,9 @@
      Body text must clear 4.5:1 in both themes. Record source in footer. */
   :root{
     --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:#2d333b;
-    --ink:#e6edf3; --ink2:#9aa7b4; --ink3:#6e7b8a;
+    --ink:#e6edf3; --ink2:#9aa7b4; --ink3:#8b98a6;
     --accent:#4a9eff; --accent-soft:rgba(74,158,255,.14);
-    --ok:#3fb950; --warn:#d29922; --bad:#f85149; --na:#6e7b8a;
+    --ok:#3fb950; --warn:#d29922; --bad:#f85149; --na:#8b98a6;
     --add:rgba(63,185,80,.13); --del:rgba(248,81,73,.13);
     --shadow:0 1px 3px rgba(0,0,0,.4);
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
@@ -42,9 +42,9 @@
   }
   [data-theme="light"]{
     --bg:#ffffff; --panel:#f6f8fa; --panel2:#eef1f4; --line:#d5dbe2;
-    --ink:#1c2128; --ink2:#4a545e; --ink3:#6d7681;
+    --ink:#1c2128; --ink2:#4a545e; --ink3:#5a636e;
     --accent:#0860c4; --accent-soft:rgba(8,96,196,.10);
-    --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e; --na:#6d7681;
+    --ok:#187533; --warn:#8a5d00; --bad:#cf222e; --na:#5a636e;
     --add:rgba(26,127,55,.10); --del:rgba(207,34,46,.10);
     --shadow:0 1px 3px rgba(27,31,36,.12);
   }
@@ -384,7 +384,7 @@
     <summary>
       <span class="prompt-id">{{PROMPT_ID}}</span>
       <span class="prompt-ttl">{{PROMPT_TITLE}}</span>
-      <span class="prompt-meta">{{SEVERITY}} · {{EFFORT}} · depends {{DEPENDS_ON}}</span>
+      <span class="prompt-meta">{{SEVERITY}} · {{EFFORT}} · <t data-en="depends" data-es="depende de"></t> {{DEPENDS_ON}}</span>
       <span class="prov {{PROV_CLASS}}">{{PROV_LABEL}}</span>
       <button class="copy" type="button">Copy</button>
     </summary>
@@ -497,7 +497,7 @@
   <div class="l en"><p class="sub">{{ROADMAP_SUMMARY_EN}}</p></div>
   <div class="l es"><p class="sub">{{ROADMAP_SUMMARY_ES}}</p></div>
   <div class="gantt">
-    <div class="phases"><div></div><div class="heads"><div>Now</div><div>Next</div><div>Later</div></div></div>
+    <div class="phases"><div></div><div class="heads"><div><t data-en="Now" data-es="Ahora"></t></div><div><t data-en="Next" data-es="Después"></t></div><div><t data-en="Later" data-es="Más adelante"></t></div></div></div>
     {{GANTT_ROWS}}
   </div>
   <p class="actions-note">{{GANTT_DEPS_NOTE}}</p>
@@ -557,6 +557,17 @@
 (function(){
   var body = document.body;
 
+  /* ---- strings set from script; markup keeps the English as a no-JS default ---- */
+  var STR = { copy:{en:'Copy',es:'Copiar'}, copied:{en:'Copied',es:'Copiado'},
+              manual:{en:'Select manually',es:'Selecciona manualmente'},
+              light:{en:'Light',es:'Claro'}, dark:{en:'Dark',es:'Oscuro'} };
+  function tr(k){ return STR[k][body.dataset.lang] || STR[k].en; }
+  function relabel(){
+    document.querySelectorAll('.copy').forEach(function(b){ if(!b.classList.contains('done')) b.textContent = tr('copy'); });
+    var tl=document.getElementById('theme-lbl');
+    if(tl) tl.textContent = body.dataset.theme==='dark' ? tr('light') : tr('dark');
+  }
+
   /* ---- tabs ---- */
   var tabs = document.querySelectorAll('.rail button.tab');
   function show(id){
@@ -575,7 +586,7 @@
   tBtn.addEventListener('click', function(){
     var next = body.dataset.theme==='dark' ? 'light' : 'dark';
     body.dataset.theme = next;
-    tLbl.textContent = next==='dark' ? 'Light' : 'Dark';
+    relabel();
   });
 
   /* ---- language ---- */
@@ -585,6 +596,7 @@
     body.dataset.lang = next;
     document.documentElement.lang = next;
     lLbl.textContent = next==='en' ? 'ES' : 'EN';
+    relabel();
   });
 
   /* ---- cross-tab links: href="#owasp:F-A01" ---- */
@@ -607,11 +619,11 @@
       var root=btn.closest('details')||btn.closest('.code')||btn.closest('.prompt');
       var pre=root&&root.querySelector('pre'); if(!pre) return;
       var text=pre.innerText;
-      function done(){ btn.textContent='Copied'; btn.classList.add('done');
-        setTimeout(function(){ btn.textContent='Copy'; btn.classList.remove('done'); },1600); }
+      function done(){ btn.textContent=tr('copied'); btn.classList.add('done');
+        setTimeout(function(){ btn.classList.remove('done'); btn.textContent=tr('copy'); },1600); }
       function fb(){ var ta=document.createElement('textarea'); ta.value=text;
         ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
-        try{ document.execCommand('copy'); done(); }catch(err){ btn.textContent='Select manually'; }
+        try{ document.execCommand('copy'); done(); }catch(err){ btn.textContent=tr('manual'); }
         document.body.removeChild(ta); }
       if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fb); }
       else fb();
@@ -686,7 +698,11 @@
       var lbl=d.querySelector('.prompt-id');
       if(lbl && !d.id) errs.push('prompt without id: '+lbl.textContent.trim());
     });
-    var left=document.body.innerHTML.match(/\{\{[A-Z_0-9]+\}\}/g);
+    /* quoted source is allowed to contain placeholder-shaped text: test a copy
+       of the page with code, prompt bodies and scripts removed */
+    var probe=document.body.cloneNode(true);
+    probe.querySelectorAll('pre, code, .code, script').forEach(function(n){ n.remove(); });
+    var left=probe.innerHTML.match(/\{\{[A-Z_0-9]+\}\}/g);
     if(left) errs.push('unfilled placeholders: '+left.length+' ('+left[0]+')');
     var untl=0;
     document.querySelectorAll('t').forEach(function(t){
