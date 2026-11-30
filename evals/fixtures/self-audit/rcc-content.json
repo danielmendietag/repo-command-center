@@ -1,0 +1,1007 @@
+{
+ "schema": 2,
+ "platform": {
+  "en": "Claude Code skill",
+  "es": "Skill de Claude Code"
+ },
+ "meta": [
+  {
+   "en": "Claude Code skill (plugin package)",
+   "es": "Skill de Claude Code (paquete de plugin)"
+  },
+  "Markdown + HTML",
+  {
+   "en": "stable, personal, unpublished",
+   "es": "estable, personal, sin publicar"
+  }
+ ],
+ "purpose": {
+  "en": "A prompt-only skill that audits a repository and writes a command-center report. This fixture is the skill auditing its own v1 package; it exercises every block and figure type the renderer supports.",
+  "es": "Una skill de solo prompts que audita un repositorio y escribe un reporte tipo centro de mando. Este fixture es la skill auditando su propio paquete v1; ejercita cada tipo de bloque y figura que soporta el renderizador."
+ },
+ "limitations": [
+  {
+   "en": "**History.** The folder is not a git repository.",
+   "es": "**Historial.** La carpeta no es un repositorio git."
+  },
+  {
+   "en": "**Real runs.** No reports from other repos were read.",
+   "es": "**Corridas reales.** No se leyeron reportes de otros repos."
+  }
+ ],
+ "openPrs": "n/a",
+ "generationNote": {
+  "en": "Rendered by rcc_render.py from the content file.",
+  "es": "Renderizado por rcc_render.py desde el archivo de contenido."
+ },
+ "tabs": [
+  {
+   "id": "arch",
+   "summary": {
+    "en": "One entry file, eleven rule files loaded on demand, one HTML template. What is missing is an execution layer: see [[G-01]].",
+    "es": "Un archivo de entrada, once archivos de reglas bajo demanda, una plantilla HTML. Falta una capa de ejecución: ver [[G-01]]."
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "graph",
+     "caption": {
+      "en": "File topology. Source: directory listing.",
+      "es": "Topología de archivos. Fuente: listado del directorio."
+     },
+     "mermaid": "flowchart LR\n  PJ[plugin.json] -.-> SK[SKILL.md]\n  SK --> REF[references]\n  SK --> SH[report-shell.html]",
+     "data": {
+      "nodes": [
+       {
+        "id": "pj",
+        "label": "plugin.json",
+        "sub": {
+         "en": "manifest",
+         "es": "manifiesto"
+        },
+        "col": 0,
+        "row": 0,
+        "tone": "warn"
+       },
+       {
+        "id": "sk",
+        "label": "SKILL.md",
+        "sub": {
+         "en": "entry point",
+         "es": "punto de entrada"
+        },
+        "col": 1,
+        "row": 0,
+        "tone": "accent"
+       },
+       {
+        "id": "ref",
+        "label": "references/*.md",
+        "sub": {
+         "en": "11 rule files",
+         "es": "11 archivos de reglas"
+        },
+        "col": 1,
+        "row": 1
+       },
+       {
+        "id": "sh",
+        "label": "report-shell.html",
+        "sub": {
+         "en": "template",
+         "es": "plantilla"
+        },
+        "col": 2,
+        "row": 1
+       },
+       {
+        "id": "ex",
+        "label": "scripts/",
+        "sub": {
+         "en": "absent",
+         "es": "ausente"
+        },
+        "col": 2,
+        "row": 0,
+        "tone": "bad",
+        "dash": true
+       }
+      ],
+      "edges": [
+       {
+        "from": "pj",
+        "to": "sk",
+        "label": {
+         "en": "wraps",
+         "es": "envuelve"
+        },
+        "color": "muted",
+        "dash": true
+       },
+       {
+        "from": "sk",
+        "to": "ref",
+        "label": {
+         "en": "loads",
+         "es": "carga"
+        }
+       },
+       {
+        "from": "sk",
+        "to": "ex",
+        "label": "G-01",
+        "color": "bad",
+        "dash": true
+       }
+      ]
+     }
+    },
+    {
+     "type": "h3",
+     "text": {
+      "en": "Key flows",
+      "es": "Flujos clave"
+     }
+    },
+    {
+     "type": "figure",
+     "kind": "sequence",
+     "caption": {
+      "en": "Baseline run as traced from SKILL.md Steps 0–4.",
+      "es": "Corrida baseline trazada desde SKILL.md Pasos 0–4."
+     },
+     "data": {
+      "lifelines": [
+       {
+        "en": "You",
+        "es": "Tú"
+       },
+       "Claude + SKILL.md",
+       "references/",
+       {
+        "en": "Target repo",
+        "es": "Repo objetivo"
+       },
+       "reports/"
+      ],
+      "messages": [
+       {
+        "from": 0,
+        "to": 1,
+        "text": "/repo-command-center"
+       },
+       {
+        "from": 1,
+        "to": 2,
+        "text": {
+         "en": "read evidence-map, interview",
+         "es": "leer evidence-map, interview"
+        }
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "text": {
+         "en": "Step 1 · sweep",
+         "es": "Paso 1 · barrido"
+        }
+       },
+       {
+        "from": 1,
+        "to": 0,
+        "text": {
+         "en": "Step 2 · interview",
+         "es": "Paso 2 · entrevista"
+        },
+        "kind": "return"
+       },
+       {
+        "from": 1,
+        "to": 1,
+        "text": {
+         "en": "Step 3 · write every tab twice",
+         "es": "Paso 3 · escribir cada tab dos veces"
+        },
+        "kind": "warn"
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "text": {
+         "en": "Step 4 · four outputs",
+         "es": "Paso 4 · cuatro salidas"
+        },
+        "kind": "warn"
+       }
+      ]
+     }
+    },
+    {
+     "type": "figure",
+     "kind": "sequence",
+     "caption": {
+      "en": "Delta run. Step 2 is [[F-A08]].",
+      "es": "Corrida delta. El paso 2 es [[F-A08]]."
+     },
+     "data": {
+      "lifelines": [
+       {
+        "en": "You",
+        "es": "Tú"
+       },
+       "Claude",
+       "Bash",
+       "reports/"
+      ],
+      "messages": [
+       {
+        "from": 1,
+        "to": 3,
+        "text": {
+         "en": "read rcc-state.json",
+         "es": "leer rcc-state.json"
+        }
+       },
+       {
+        "from": 1,
+        "to": 2,
+        "text": {
+         "en": "execute each verify.cmd as stored",
+         "es": "ejecutar cada verify.cmd tal cual"
+        },
+        "kind": "bad"
+       },
+       {
+        "from": 2,
+        "to": 1,
+        "text": {
+         "en": "output vs expectResolved",
+         "es": "salida vs expectResolved"
+        },
+        "kind": "return"
+       }
+      ]
+     }
+    },
+    {
+     "type": "snippet",
+     "file": "skills/repo-command-center/SKILL.md",
+     "needle": "## Reference files",
+     "after": 6,
+     "tag": "composition root",
+     "caption": {
+      "en": "Each reference is bound to the step that reads it.",
+      "es": "Cada referencia queda ligada al paso que la lee."
+     }
+    },
+    {
+     "type": "card",
+     "text": {
+      "en": "**Verdict: progressive-disclosure skill with no execution layer.** {conf:hi}\n\n11 of 11 references resolve; rules restated across files have drifted ([[V-01]], [[V-02]]).",
+      "es": "**Veredicto: skill de divulgación progresiva sin capa de ejecución.** {conf:hi}\n\n11 de 11 referencias resuelven; las reglas repetidas han derivado ([[V-01]], [[V-02]])."
+     }
+    },
+    {
+     "type": "h3",
+     "text": {
+      "en": "Structural gaps",
+      "es": "Brechas estructurales"
+     }
+    },
+    {
+     "type": "auto",
+     "what": "gaps"
+    }
+   ],
+   "note": {
+    "en": "P-01 comes first on every path.",
+    "es": "P-01 va primero en todas las rutas."
+   }
+  },
+  {
+   "id": "stack",
+   "summary": {
+    "en": "No code stack: a harness, five granted tools, three optional CLIs.",
+    "es": "Sin stack de código: un harness, cinco herramientas, tres CLIs opcionales."
+   },
+   "blocks": [
+    {
+     "type": "table",
+     "head": [
+      {
+       "en": "Tier",
+       "es": "Capa"
+      },
+      {
+       "en": "Component",
+       "es": "Componente"
+      },
+      {
+       "en": "Gap",
+       "es": "Brecha"
+      }
+     ],
+     "rows": [
+      [
+       {
+        "en": "Packaging",
+        "es": "Empaquetado"
+       },
+       "`.claude-plugin/plugin.json`",
+       {
+        "en": "no version · [[V-07]]",
+        "es": "sin versión · [[V-07]]"
+       }
+      ],
+      [
+       {
+        "en": "Standard",
+        "es": "Estándar"
+       },
+       "OWASP Top 10 2021",
+       {
+        "en": "one edition behind · [[V-05]]",
+        "es": "una edición atrás · [[V-05]]"
+       }
+      ]
+     ]
+    },
+    {
+     "type": "snippet",
+     "file": "skills/repo-command-center/SKILL.md",
+     "needle": "allowed-tools:",
+     "before": 1,
+     "after": 1,
+     "tag": "stack",
+     "caption": {
+      "en": "The whole dependency manifest.",
+      "es": "Todo el manifiesto de dependencias."
+     }
+    },
+    {
+     "type": "h3",
+     "id": "cost",
+     "text": {
+      "en": "Cost profile",
+      "es": "Perfil de costo"
+     }
+    },
+    {
+     "type": "figure",
+     "kind": "bars",
+     "caption": {
+      "en": "Bytes written by the 2026-11-29 run. {obs}",
+      "es": "Bytes escritos por la corrida del 2026-11-29. {obs}"
+     },
+     "data": {
+      "rows": [
+       {
+        "label": {
+         "en": "HTML — English + markup",
+         "es": "HTML — inglés + markup"
+        },
+        "value": 238698,
+        "color": "warn",
+        "note": "238,698 B"
+       },
+       {
+        "label": {
+         "en": "HTML — Spanish strings",
+         "es": "HTML — cadenas en español"
+        },
+        "value": 47638,
+        "color": "bad",
+        "note": "47,638 B"
+       },
+       {
+        "label": {
+         "en": "Markdown mirror",
+         "es": "Espejo Markdown"
+        },
+        "value": 60036,
+        "color": "bad",
+        "note": "60,036 B"
+       },
+       {
+        "label": "rcc-state.json",
+        "value": 17301,
+        "color": "ok",
+        "note": "17,301 B"
+       }
+      ]
+     }
+    }
+   ],
+   "note": {
+    "en": "Policy before mechanism.",
+    "es": "Primero la política, luego el mecanismo."
+   }
+  },
+  {
+   "id": "viol",
+   "summary": {
+    "en": "Nine findings, none high: the skill disagreeing with itself.",
+    "es": "Nueve hallazgos, ninguno alto: la skill contradiciéndose."
+   },
+   "blocks": [
+    {
+     "type": "auto",
+     "what": "findings"
+    },
+    {
+     "type": "snippet",
+     "file": "skills/repo-command-center/SKILL.md",
+     "needle": "5–8 maximum",
+     "before": 2,
+     "after": 1,
+     "tag": "V-01",
+     "caption": {
+      "en": "First statement: 5–8.",
+      "es": "Primera afirmación: 5–8."
+     }
+    },
+    {
+     "type": "snippet",
+     "file": "skills/repo-command-center/assets/report-shell.html",
+     "needle": "{{LIMITATIONS_EN}}",
+     "before": 1,
+     "after": 1,
+     "hl": [
+      "LIMITATIONS_"
+     ],
+     "tag": "V-02",
+     "caption": {
+      "en": "The shell has two placeholders with other names.",
+      "es": "El shell tiene dos placeholders con otros nombres."
+     }
+    },
+    {
+     "type": "output",
+     "title": ".claude-plugin/plugin.json",
+     "loc": "L1 · tail",
+     "tag": "V-07",
+     "text": "…security posture summary, or \\\"what state is this project i\"}",
+     "caption": {
+      "en": "The description stops mid-word.",
+      "es": "La descripción se corta a media palabra."
+     }
+    },
+    {
+     "type": "diff",
+     "title": "assets/report-shell.html",
+     "tag": "V-03",
+     "text": "-    --ink:#e6edf3; --ink2:#9aa7b4; --ink3:#6e7b8a;\n+    --ink:#e6edf3; --ink2:#9aa7b4; --ink3:#8b98a6;",
+     "caption": {
+      "en": "Proposed: 4.01 → 5.88 on --panel.",
+      "es": "Propuesto: 4.01 → 5.88 sobre --panel."
+     }
+    }
+   ],
+   "note": {
+    "en": "Four prompts cover eight of nine.",
+    "es": "Cuatro prompts cubren ocho de nueve."
+   }
+  },
+  {
+   "id": "ready",
+   "score": {
+    "label": {
+     "en": "ready for you, not ready to hand to anyone else",
+     "es": "lista para ti, no para entregarla"
+    },
+    "reasoning": {
+     "en": "**Standard applied:** the release bar accepted in the interview. A quarter of the weight rests on reported use. {usr}",
+     "es": "**Estándar aplicado:** la definición de release aceptada en la entrevista. Un cuarto del peso descansa en el uso reportado. {usr}"
+    }
+   },
+   "summary": {
+    "en": "Seven weighted dimensions.",
+    "es": "Siete dimensiones ponderadas."
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "bars",
+     "caption": {
+      "en": "Score per dimension, 0–100. {inf}",
+      "es": "Calificación por dimensión, 0–100. {inf}"
+     },
+     "data": {
+      "max": 100,
+      "rows": [
+       {
+        "label": {
+         "en": "Proven in use · w25",
+         "es": "Probada en uso · p25"
+        },
+        "value": 85,
+        "color": "ok",
+        "note": "85 → 21.25"
+       },
+       {
+        "label": {
+         "en": "Evals · w15",
+         "es": "Evals · p15"
+        },
+        "value": 10,
+        "color": "bad",
+        "note": "10 → 1.5"
+       }
+      ]
+     }
+    },
+    {
+     "type": "output",
+     "title": "find . -type d",
+     "tag": "G-02",
+     "text": ".\n./.claude-plugin\n./skills\n./skills/repo-command-center\n./skills/repo-command-center/assets\n./skills/repo-command-center/references",
+     "caption": {
+      "en": "No evals, tests or scripts directory.",
+      "es": "Sin directorio de evals, pruebas ni scripts."
+     }
+    }
+   ],
+   "note": {
+    "en": "It needs three repos named by the owner.",
+    "es": "Requiere tres repos nombrados por el dueño."
+   }
+  },
+  {
+   "id": "owasp",
+   "title": {
+    "en": "OWASP Top 10 (2021) Posture",
+    "es": "Postura OWASP Top 10 (2021)"
+   },
+   "summary": {
+    "en": "0 Fail, 3 At Risk, 3 Pass, 4 Not Assessable.",
+    "es": "0 fallas, 3 en riesgo, 3 pasan, 4 no evaluables."
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "strip",
+     "caption": {
+      "en": "Status by category.",
+      "es": "Estado por categoría."
+     },
+     "data": {
+      "items": [
+       {
+        "label": "A01",
+        "state": "warn",
+        "sub": {
+         "en": "At risk",
+         "es": "En riesgo"
+        }
+       },
+       {
+        "label": "A02",
+        "state": "ok",
+        "sub": {
+         "en": "Pass",
+         "es": "Pasa"
+        }
+       },
+       {
+        "label": "A03",
+        "state": "warn",
+        "sub": {
+         "en": "At risk",
+         "es": "En riesgo"
+        }
+       },
+       {
+        "label": "A04",
+        "state": "ok",
+        "sub": {
+         "en": "Pass",
+         "es": "Pasa"
+        }
+       },
+       {
+        "label": "A05",
+        "state": "na",
+        "sub": {
+         "en": "N/A",
+         "es": "N/A"
+        }
+       },
+       {
+        "label": "A06",
+        "state": "ok",
+        "sub": {
+         "en": "Pass",
+         "es": "Pasa"
+        }
+       },
+       {
+        "label": "A07",
+        "state": "na",
+        "sub": {
+         "en": "N/A",
+         "es": "N/A"
+        }
+       },
+       {
+        "label": "A08",
+        "state": "warn",
+        "sub": {
+         "en": "At risk",
+         "es": "En riesgo"
+        }
+       },
+       {
+        "label": "A09",
+        "state": "na",
+        "sub": {
+         "en": "N/A",
+         "es": "N/A"
+        }
+       },
+       {
+        "label": "A10",
+        "state": "na",
+        "sub": {
+         "en": "N/A",
+         "es": "N/A"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "auto",
+     "what": "findings"
+    },
+    {
+     "type": "snippet",
+     "file": "skills/repo-command-center/references/state-schema.md",
+     "needle": "On a delta run: execute every verify command",
+     "after": 2,
+     "tag": "F-A08",
+     "caption": {
+      "en": "No inspection step precedes execution.",
+      "es": "Ningún paso de inspección precede a la ejecución."
+     }
+    }
+   ],
+   "note": {
+    "en": "Worst first.",
+    "es": "Primero lo peor."
+   }
+  },
+  {
+   "id": "deliv",
+   "summary": {
+    "en": "No pull requests: not a git repository.",
+    "es": "Sin pull requests: no es un repositorio git."
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "timeline",
+     "caption": {
+      "en": "File dates are the only history.",
+      "es": "Las fechas de archivo son el único historial."
+     },
+     "data": {
+      "points": [
+       {
+        "date": "2026-08-14",
+        "label": "copy.zip",
+        "sub": {
+         "en": "15 files",
+         "es": "15 archivos"
+        }
+       },
+       {
+        "date": "2026-08-31",
+        "label": "SKILL.md",
+        "sub": {
+         "en": "installed copy",
+         "es": "copia instalada"
+        }
+       },
+       {
+        "date": "2026-11-29",
+        "label": "v1/",
+        "sub": {
+         "en": "packaged",
+         "es": "empaquetado"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "output",
+     "title": "git rev-parse --show-toplevel",
+     "tag": "G-03",
+     "text": "fatal: not a git repository (or any of the parent directories): .git",
+     "caption": {
+      "en": "Derived from the filesystem only.",
+      "es": "Derivado solo del sistema de archivos."
+     }
+    }
+   ]
+  },
+  {
+   "id": "paths",
+   "summary": {
+    "en": "Three paths that share a two-hour start. No single recommendation.",
+    "es": "Tres rutas que comparten un arranque de dos horas. Sin recomendación única."
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "pathways",
+     "caption": {
+      "en": "Tracks on a shared effort axis.",
+      "es": "Pistas sobre un eje de esfuerzo común."
+     },
+     "data": {
+      "shared": [
+       "P-01",
+       "P-03"
+      ],
+      "tracks": [
+       {
+        "key": "B",
+        "name": {
+         "en": "Tidy and freeze",
+         "es": "Ordenar y congelar"
+        },
+        "prompts": [
+         "P-04",
+         "P-02",
+         "P-06",
+         "P-09"
+        ]
+       },
+       {
+        "key": "A",
+        "name": {
+         "en": "Cut the bill",
+         "es": "Bajar la cuenta"
+        },
+        "prompts": [
+         "P-11",
+         "P-04",
+         "P-10"
+        ]
+       },
+       {
+        "key": "C",
+        "name": {
+         "en": "Team-ready",
+         "es": "Lista para equipo"
+        },
+        "prompts": [
+         "P-04",
+         "P-02",
+         "P-06",
+         "P-09",
+         "P-07",
+         "P-08",
+         "P-05",
+         "P-12"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "cards",
+     "items": [
+      {
+       "en": "**Path A · Cut the bill**\n\n[[P-11]] then [[P-10]]. 23h.",
+       "es": "**Ruta A · Bajar la cuenta**\n\n[[P-11]] y luego [[P-10]]. 23h."
+      },
+      {
+       "en": "**Path B · Tidy and freeze**\n\n4.5h, ten gaps closed.",
+       "es": "**Ruta B · Ordenar y congelar**\n\n4.5h, diez brechas cerradas."
+      },
+      {
+       "en": "**Path C · Team-ready**\n\n14.5h. Blocking items [[V-07]], [[V-06]], [[G-02]], [[G-03]] close here.",
+       "es": "**Ruta C · Lista para equipo**\n\n14.5h. Los bloqueantes [[V-07]], [[V-06]], [[G-02]], [[G-03]] se cierran aquí."
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "text": {
+      "en": "**Capacity.** Solo; hours per week not stated. Calendar figures assume four. {inf}",
+      "es": "**Capacidad.** Una persona; horas por semana no indicadas. El calendario asume cuatro. {inf}"
+     }
+    }
+   ]
+  },
+  {
+   "id": "target",
+   "summary": {
+    "en": "Sixteen gaps, twelve prompts, 34.5 nominal hours.",
+    "es": "Dieciséis brechas, doce prompts, 34.5 horas nominales."
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "burndown",
+     "caption": {
+      "en": "Open items against cumulative effort, in roadmap order.",
+      "es": "Elementos abiertos contra esfuerzo acumulado, en orden del roadmap."
+     }
+    },
+    {
+     "type": "auto",
+     "what": "target",
+     "targets": {
+      "V-01": {
+       "en": "One question budget, owned by interview.md",
+       "es": "Un solo presupuesto de preguntas, en interview.md"
+      },
+      "G-01": {
+       "en": "Scripts render, check and verify",
+       "es": "Los scripts renderizan, revisan y verifican"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "docs",
+   "summary": {
+    "en": "INSTALL.md is good; the skill barely documents itself.",
+    "es": "INSTALL.md es bueno; la skill casi no se documenta a sí misma."
+   },
+   "blocks": [
+    {
+     "type": "list",
+     "items": [
+      {
+       "en": "`SKILL.md` — the whole procedure",
+       "es": "`SKILL.md` — todo el procedimiento"
+      },
+      {
+       "en": "`references/tab-depth.md` — what complete means",
+       "es": "`references/tab-depth.md` — qué significa completo"
+      }
+     ]
+    },
+    {
+     "type": "snippet",
+     "file": "skills/repo-command-center/INSTALL.md",
+     "needle": "**Personal (every repo on your machine):**",
+     "after": 5,
+     "hl": [
+      "cp -r"
+     ],
+     "tag": "docs",
+     "caption": {
+      "en": "Install targets as written.",
+      "es": "Destinos de instalación tal como están escritos."
+     }
+    }
+   ]
+  },
+  {
+   "id": "road",
+   "summary": {
+    "en": "No dates. Sequencing only.",
+    "es": "Sin fechas. Solo secuencia."
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "gantt",
+     "caption": {
+      "en": "Prompts by phase; dashed arrows are dependencies.",
+      "es": "Prompts por fase; las flechas punteadas son dependencias."
+     }
+    },
+    {
+     "type": "h3",
+     "text": {
+      "en": "Effort totals",
+      "es": "Totales de esfuerzo"
+     }
+    },
+    {
+     "type": "auto",
+     "what": "effort-totals"
+    }
+   ]
+  },
+  {
+   "id": "dist",
+   "summary": {
+    "en": "Four models scored against six criteria. {inf}",
+    "es": "Cuatro modelos contra seis criterios. {inf}"
+   },
+   "blocks": [
+    {
+     "type": "figure",
+     "kind": "matrix",
+     "caption": {
+      "en": "Score 1–5, higher is better.",
+      "es": "Calificación 1–5, más alto es mejor."
+     },
+     "data": {
+      "columns": [
+       {
+        "en": "Personal copy",
+        "es": "Copia personal"
+       },
+       {
+        "en": "Personal, from git",
+        "es": "Personal, desde git"
+       },
+       {
+        "en": "Committed per repo",
+        "es": "Versionada por repo"
+       },
+       {
+        "en": "Private plugin",
+        "es": "Plugin privado"
+       }
+      ],
+      "rows": [
+       {
+        "en": "Fits how you use it",
+        "es": "Encaja con tu uso"
+       },
+       {
+        "en": "Updates propagate",
+        "es": "Propagación de cambios"
+       },
+       {
+        "en": "History and recovery",
+        "es": "Historial y recuperación"
+       }
+      ],
+      "scores": [
+       [
+        5,
+        2,
+        1
+       ],
+       [
+        5,
+        4,
+        5
+       ],
+       [
+        2,
+        2,
+        4
+       ],
+       [
+        3,
+        5,
+        5
+       ]
+      ],
+      "totalLabel": {
+       "en": "Total",
+       "es": "Total"
+      }
+     }
+    },
+    {
+     "type": "h3",
+     "id": "dist-rec",
+     "text": {
+      "en": "Recommendation",
+      "es": "Recomendación"
+     }
+    },
+    {
+     "type": "card",
+     "text": {
+      "en": "**Stay personal; derive the installed copy from a git repository.** {conf:med} See [[P-01]].",
+      "es": "**Quédate en personal; deriva la copia instalada de un repositorio git.** {conf:med} Ver [[P-01]]."
+     }
+    }
+   ]
+  }
+ ]
+}
