@@ -90,8 +90,22 @@ def esc(s):
 
 
 def is_secret_path(path):
-    base = os.path.basename(path)
-    return any(fnmatch.fnmatch(base, g) for g in SECRET_GLOBS)
+    # lower-cased: on a case-insensitive filesystem ID_RSA opens id_rsa
+    base = os.path.basename(path).lower()
+    return any(fnmatch.fnmatchcase(base, g) for g in SECRET_GLOBS)
+
+
+# one or two concrete names per secret glob, to ask "could this shell glob expand to one?"
+_SECRET_SAMPLES = tuple(sorted({g.replace('*', v) for g in SECRET_GLOBS for v in ('', 'x', '.pub')} - {''}))
+
+
+def glob_may_match_secret(pattern):
+    """True when `pattern` holds a glob character and could expand to a secret-shaped name.
+    A name-based check cannot see through a glob, so the glob is tried against sample names."""
+    base = os.path.basename(pattern.rstrip('/')).lower()
+    if not re.search(r'[*?\[]', base):
+        return False
+    return any(fnmatch.fnmatchcase(s, base) for s in _SECRET_SAMPLES)
 
 
 # ----------------------------------------------------------------- strings
@@ -219,7 +233,7 @@ def read_snippet(root, block):
 FIRST_OK = {'grep', 'ls', 'test', 'find', 'wc', 'jq', 'cat', 'stat', 'diff', 'git', 'sort', 'head', 'tail', 'tr', 'cut', 'uniq'}
 LATER_OK = {'grep', 'wc', 'jq', 'sort', 'head', 'tail', 'tr', 'cut', 'uniq'}
 GIT_OK = {'rev-parse', 'log', 'diff', 'ls-files', 'show', 'status', 'tag', 'shortlog', 'describe', 'for-each-ref'}
-FIND_BAD = {'-exec', '-execdir', '-ok', '-okdir', '-delete', '-fprint', '-fprintf', '-fls', '-fprint0'}
+FIND_BAD = {'-exec', '-execdir', '-ok', '-okdir', '-delete', '-fprint', '-fprintf', '-fls', '-fprint0', '-files0-from'}
 FIND_PATTERN_OPTS = {'-name', '-iname', '-path', '-ipath', '-wholename', '-iwholename', '-regex', '-iregex'}
 GIT_BAD_OPTS = ('--output', '--ext-diff', '--textconv')
 GIT_TAG_LIST_OPTS = {'-l', '--list', '--contains', '--no-contains', '--points-at', '--merged', '--no-merged'}
@@ -229,6 +243,15 @@ GIT_TAG_WRITE_SHORT = set('dfasumFev')
 JQ_FILE_OPTS = ('-f', '--from-file', '--rawfile', '--slurpfile', '--argfile', '-L', '--library-path')
 GREP_VALUE_SHORT = set('mABCdD')
 _DOT_GLOB = re.compile(r'(^|/)\.[^/]*[*?\[]')
+NAME_ONLY = {'ls', 'find', 'test', 'stat'}          # these print names or metadata, never file contents
+SORT_BAD_LONG = ('--output', '--compress-program', '--temporary-directory')
+
+
+def _abbrev(arg, full, minlen=3):
+    """True when a long option is `full` or an abbreviation of it. getopt_long (and git's
+    parser) accept any unambiguous prefix, so --outp=x is --output=x."""
+    name = arg.split('=', 1)[0]
+    return name.startswith('--') and len(name) >= minlen and full.startswith(name)
 
 
 def _outside_single_quotes(cmd):
@@ -254,20 +277,25 @@ def _grep_args(args):
         elif a == '--':
             only_positionals = True
         elif a.startswith('--'):
-            name = a.split('=', 1)[0]
-            if name == '--file':
+            # abbreviations count: --regex=X is --regexp=X, --recurs is --recursive
+            if _abbrev(a, '--file'):
                 return 'grep --file reads patterns from a file', exempt
-            if name == '--regexp':
+            if _abbrev(a, '--recursive') or _abbrev(a, '--dereference-recursive') or _abbrev(a, '--directories'):
+                recursive = True
+            if _abbrev(a, '--include', 5):
+                val = a.split('=', 1)[1] if '=' in a else ''
+                if not val.strip('*?.'):
+                    return f'{a!r} matches every file; name an extension', exempt
+                if _DOT_GLOB.search(val) or is_secret_path(val) or glob_may_match_secret(val):
+                    return f'{a!r} can match a dotfile or a secret-shaped file', exempt
+                include = include or a.startswith('--include=')
+            if _abbrev(a, '--regexp'):
                 explicit = True
                 if '=' in a:
                     exempt.add(i)
                 else:
                     exempt.add(i + 1)
                     i += 1
-            elif name in ('--recursive', '--dereference-recursive') or a == '--directories=recurse':
-                recursive = True
-            elif name == '--include':
-                include = True
         else:
             cluster = a[1:]
             for n, c in enumerate(cluster):
@@ -295,13 +323,14 @@ def _grep_args(args):
     if not explicit and files:
         exempt.add(files.pop(0))
     if recursive and not include:
-        if not files or any(args[f].rstrip('/') in ('.', '*', '') for f in files):
+        if not files or any(os.path.normpath(args[f]) in ('.', '*') for f in files):
             return 'recursive grep over the whole repo can read secret files; name a subdirectory or add --include=', exempt
     return None, exempt
 
 
-def _path_reason(a):
-    """Why a token that names a file is outside policy, or None."""
+def _path_reason(a, names_only=False):
+    """Why a token that names a file is outside policy, or None. `names_only` is for programs
+    that never print file contents, where a glob over secret-shaped names leaks nothing."""
     if a == '/dev/null':
         return None
     if a.startswith('~') or a.startswith('/'):
@@ -312,6 +341,8 @@ def _path_reason(a):
         return f'glob can match the parent directory or a dotfile: {a!r}'
     if is_secret_path(a) or (':' in a and is_secret_path(a.rsplit(':', 1)[1])):
         return f'names a secret-shaped file: {a!r}'
+    if not names_only and (glob_may_match_secret(a) or glob_may_match_secret(a.rsplit(':', 1)[-1])):
+        return f'glob can expand to a secret-shaped file: {a!r}'
     return None
 
 
@@ -336,8 +367,11 @@ def _stage_reason(prog, args):
             return 'find with an executing or deleting action'
         exempt = {i for i, a in enumerate(args) if i and args[i - 1] in FIND_PATTERN_OPTS}
     elif prog == 'sort':
-        if any(a.startswith('-o') or a.startswith('--output') or a.startswith('--compress-program') for a in args):
-            return 'sort writing to a file or running a program'
+        for a in args:
+            short = a.startswith('-') and not a.startswith('--') and len(a) > 1
+            # -o may sit anywhere in a cluster (-uo FILE); -T names a directory to write temp files in
+            if (short and set(a[1:]) & set('oT')) or any(_abbrev(a, o) for o in SORT_BAD_LONG):
+                return 'sort writing to a file or running a program'
     elif prog == 'uniq':
         skip, positional = False, 0
         for a in args:
@@ -355,13 +389,13 @@ def _stage_reason(prog, args):
         sub = next((a for a in args if not a.startswith('-')), None)
         if sub not in GIT_OK:
             return f'git {sub} is not a read-only subcommand on the allowlist'
-        if any(a.startswith(GIT_BAD_OPTS) for a in args):
+        if any(a.startswith(GIT_BAD_OPTS) or (a.split('=', 1)[0] != '--text' and any(_abbrev(a, o) for o in GIT_BAD_OPTS)) for a in args):
             return 'git option that writes a file or runs an external program'
         if sub == 'tag':
             rest = args[args.index('tag') + 1:]
             for a in rest:
                 if a.startswith('--'):
-                    if a.split('=', 1)[0] in GIT_TAG_WRITE_LONG:
+                    if any(_abbrev(a, o) for o in GIT_TAG_WRITE_LONG):
                         return 'git tag in a form that creates, deletes or verifies a tag'
                 elif a.startswith('-') and set(a[1:]) & GIT_TAG_WRITE_SHORT:
                     return 'git tag in a form that creates, deletes or verifies a tag'
@@ -370,17 +404,19 @@ def _stage_reason(prog, args):
     for i, a in enumerate(args):
         if i in exempt or a == '/dev/null':
             continue
-        if a.startswith('--files0-from'):
+        if _abbrev(a, '--files0-from', 4):
             return 'reads a list of file names from another file'
         if '=/' in a or '=~' in a:
             return f'option carries a path outside the repo: {a!r}'
         if a.startswith('-'):
             if re.search(r'(^|/|=)\.\.(/|$)', a):
                 return f'path escapes the repo: {a!r}'
-            if a.startswith('--') and '=' in a and is_secret_path(a.split('=', 1)[1]):
-                return f'names a secret-shaped file: {a!r}'
+            if a.startswith('--') and '=' in a:
+                val = a.split('=', 1)[1]
+                if is_secret_path(val) or (prog != 'git' and (_DOT_GLOB.search(val) or glob_may_match_secret(val))):
+                    return f'names or can match a secret-shaped file: {a!r}'
             continue
-        why = _path_reason(a)
+        why = _path_reason(a, prog in NAME_ONLY)
         if why:
             return why
     return None

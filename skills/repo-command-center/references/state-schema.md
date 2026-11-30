@@ -137,18 +137,27 @@ Before running one, confirm it passes this allowlist:
   leading `/`, no `..`, no `~`, no option that carries one (`--x=/…`), no
   `--files0-from`, and no glob on a dot-name (`.*`, `.e*`), which can match
   the parent directory or a dotfile.
-- No path names a secret file (`.env`, keys, certificates), including after
-  a colon (`git show HEAD:.env`) or in `--include=`.
+- No path names a secret file (`.env`, keys, certificates), in any letter
+  case, including after a colon (`git show HEAD:.env`) or in `--include=`.
+- No glob that could expand to one (`*`, `*.p*`, `id_rs?`, `*.json`) in a
+  command that prints file contents. `ls`, `find`, `test` and `stat` may use
+  them. Name the extension: `docs/*.md`.
+- A long option counts under any abbreviation of its name (`--outp=` is
+  `--output=`, `--recurs` is `--recursive`, `--regex=` is `--regexp=`).
 - Nothing that writes or runs something else:
-  - `find` without `-exec`, `-ok`, `-delete`, `-fprint*`, `-fls`;
-  - `sort` without `-o`/`--output`/`--compress-program`;
+  - `find` without `-exec`, `-ok`, `-delete`, `-fprint*`, `-fls`,
+    `-files0-from`;
+  - `sort` without `-o` or `-T` anywhere in a flag cluster (`-uo`), and
+    without `--output`/`--compress-program`/`--temporary-directory`;
   - `uniq` with at most one file (a second one is its output);
   - `git` without `--output`, `--ext-diff`, `--textconv`, and `git tag` only
     in its listing forms (`git tag`, `-l`, `--contains`, `--merged`, …);
   - `jq` without `-f`, `--rawfile`, `--slurpfile`, `--argfile`, `-L`.
 - `grep`: no `-f`/`--file`. A recursive grep names a subdirectory or carries
-  `--include=`; one over the whole repo (`.` or no path) is rejected. When
-  `-e` is used, every other operand is a file and is checked as one.
+  `--include=`; one over the whole repo (`.`, `./.`, `*` or no path) is
+  rejected. `--include=` must name an extension: `*`, `*.*`, a dot-name glob
+  or a pattern that can match a secret file is rejected. When `-e` is used,
+  every other operand is a file and is checked as one.
 
 This narrows what a stored command can reach; it is not a sandbox. A
 recursive grep over a named directory still reads whatever that directory
