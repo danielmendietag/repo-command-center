@@ -1,5 +1,8 @@
 # Tab Depth Requirements
 
+> **How this is applied in v2.** Each requirement below is met with blocks in the content file: snippets by path and line range, tables, figures by kind. HTML and SVG shown below illustrate
+> what the renderer emits; you do not write them. See `content-schema.md`.
+
 Read during Step 3, before writing any tab. This is the contract for what
 "complete" means. A tab that meets its minimum is finished; one that doesn't
 is a stub with good typography.

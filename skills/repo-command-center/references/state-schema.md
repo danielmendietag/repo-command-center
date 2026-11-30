@@ -38,7 +38,7 @@ across machines.
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "repo": "acme-app",
   "runs": [
     {"date":"2026-08-13","commit":"bf0a3ce","readiness":54,"criticals":3,
@@ -75,6 +75,27 @@ across machines.
 }
 ```
 
+### Fields added in schema 2
+
+| Field | Where | Purpose |
+|---|---|---|
+| `briefing` | top level | The repo briefing, once. Prompt files and the fix loop read it from here |
+| `body` | each prompt | The full prompt text, starting at **Finding**. The record is self-sufficient: `fix` needs nothing else |
+| `phase` | each prompt | `now` / `next` / `later` — drives the roadmap figure and effort totals |
+| `source` | each prompt | `observed` / `inferred` / `from user` |
+| `tab` | findings, gaps, prompts | The tab that owns the item's anchor (gaps default to `arch`) |
+| `title_es` | any item | Optional Spanish title, only when Spanish was asked for |
+| `confidence` | findings, gaps | `hi` / `med` / `lo`, for the judgment part of the claim |
+| `accepted` | findings, gaps | `true` plus `acceptedReason` when the team has decided to live with it |
+| `skillVersion`, `owaspEdition`, `outputBytes`, `kind` | each run | Which skill and OWASP list produced the run, what it wrote, and whether it was an `audit` or a `watch` |
+| `carried` | a watch run | Scores copied forward from the previous run without being re-judged |
+| `lastVerify` | top level | What the last verify pass closed, regressed and rejected |
+| `openQuestions` | `context` | What the interview left unanswered, to ask next time |
+
+A schema-1 file is read as it is. Missing fields are treated as absent, not
+as errors; add them the next time the item is touched. Never rewrite IDs
+when upgrading.
+
 Every ID the repo has ever issued appears in `findings`, `prompts`,
 `structuralGaps`, or `retiredIds`. That union is the collision check — a new
 ID must exceed every number in it.
@@ -105,11 +126,18 @@ Before running one, confirm it passes this allowlist:
   `find`, `wc`, `jq`, `cat`, `stat`, `diff`, `sort`, `head`, `tail`, `tr`,
   `cut`, `uniq`, or `git` with a read-only subcommand (`rev-parse`, `log`,
   `diff`, `ls-files`, `show`, `status`, `tag`, `branch --list`).
-- It contains none of: `;`, `&&`, `||`, backticks, `$(`, `>`, `<`, a
-  newline, or `find` with `-exec` / `-delete`.
+- Outside quotes it contains none of: `;`, `&`, `&&`, `||`, `>`, `<`, `(`,
+  `)`. Outside *single* quotes it contains no backtick and no `$` — so
+  quote patterns with single quotes. No newline anywhere. No `find` with
+  `-exec` / `-delete`, no `sort -o`.
 - The only redirection permitted is a trailing `2>/dev/null`.
 - Every path is relative and stays inside the repo (no leading `/`, no `..`,
   no `~`), and no path names a secret file (`.env`, keys, certificates).
+- Later pipeline stages are limited to `grep`, `wc`, `jq`, `sort`, `head`,
+  `tail`, `tr`, `cut`, `uniq`.
+
+Write verify commands so they pass: one pipeline, single-quoted patterns,
+relative paths, a count or a match as output.
 
 A command that fails the check is **not run**. Mark the item `unchecked`,
 and report the command text as a new finding — an out-of-policy command in

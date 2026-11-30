@@ -1,5 +1,8 @@
 # Implementation Prompts
 
+> **How this is applied in v2.** Prompt bodies and the briefing live in `rcc-state.json` (`prompts[].body`, `briefing`); the renderer places each prompt in its tab and writes the per-prompt files. HTML and SVG shown below illustrate
+> what the renderer emits; you do not write them. See `content-schema.md`.
+
 Read before writing any tab's actions block. Prompts are **not** a separate
 tab — each one lives at the bottom of the tab whose finding it addresses, so
 the reader goes from problem to fix without navigating away.

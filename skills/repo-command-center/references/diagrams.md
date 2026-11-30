@@ -1,5 +1,8 @@
 # Diagrams
 
+> **How this is applied in v2.** You choose a figure `kind` and supply its data; `scripts/rcc_svg.py` draws it. HTML and SVG shown below illustrate
+> what the renderer emits; you do not write them. See `content-schema.md`.
+
 Read before generating any visual. Every diagram is hand-authored inline SVG —
 no Mermaid, no CDN, no runtime rendering, because the report must open offline
 from a file:// URL years from now.

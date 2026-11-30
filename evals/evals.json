@@ -1,0 +1,24 @@
+{
+  "note": "Fixtures are referenced by local path, never vendored. Expectations are mechanical: no assertion depends on wording.",
+  "fixtures": [
+    {
+      "id": "self-audit",
+      "kind": "non-git, prompt-only package",
+      "root": "../repo-command-center-v1",
+      "state": "evals/fixtures/self-audit/rcc-state.json",
+      "content": "evals/fixtures/self-audit/rcc-content.json",
+      "expect": {
+        "tests": "python3 evals/test_scripts.py exits 0",
+        "verifyAgainstV1": "all 28 commands pass the allowlist; none resolved (every finding still reproduces in v1)",
+        "renderEachLanguage": "rcc_render.py exits 0 for en, es, both; rcc_check.py exits 0 on each HTML",
+        "storeTab": "absent (not mobile)",
+        "hostileInput": "a verify command with ';' or a network tool is rejected and not executed; '<script>' in repo text renders as text"
+      }
+    },
+    {"id": "TODO-mobile", "kind": "mobile repo with a prior record", "root": null,
+     "expect": {"storeTab": "present", "secondRun": "does not declare baseline; reuses every prior ID"}},
+    {"id": "TODO-service", "kind": "API or web repo under git with open PRs", "root": null,
+     "expect": {"deliverables": "PR table from gh", "watch": "changedFiles non-empty after a commit"}}
+  ],
+  "runs": []
+}

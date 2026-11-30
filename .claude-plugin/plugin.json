@@ -1,6 +1,6 @@
 {
   "name": "repo-command-center",
-  "version": "2.0.0-dev",
+  "version": "2.0.0",
   "description": "Audit a repository into a durable JSON record of findings with verify commands, then render it on demand as a tabbed HTML command-center report, re-check it cheaply with a watch run, or let an agent close a finding with the verify command as its acceptance test.",
   "author": {
     "name": "Daniel Mendieta"

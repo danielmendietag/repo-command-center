@@ -74,12 +74,17 @@ unavailable rather than guessing.
   line yourself for nicer autocomplete:
   `argument-hint: "[path] [--skip-interview]"`
   The arguments work either way — they're documented in the skill body.
-- `allowed-tools` limits the skill to read, search, write, and shell.
-  Shell access is required for `git`, `gh`, `az`, and `glab`. The skill's own
-  instructions forbid mutating commands (install, build, migrate) — that's a
-  prose constraint, not a tool-level one, so review the report step if you
-  need a hard guarantee.
-- The description is 824 characters, within Claude Code's ~1,536-character
+- `allowed-tools` limits the skill to read, search, write, edit, and shell.
+  Shell access is required for `git`, `gh`, `az`, `glab` and the skill's own
+  scripts; edit is used only by `fix`, inside a worktree. Audit and watch
+  are read-only by instruction, not by tool restriction. What *is* enforced
+  mechanically: stored verify commands pass an allowlist before they run
+  (`scripts/rcc_verify.py`), and `fix` refuses on a dirty tree and never
+  pushes or merges (`scripts/rcc_fix.py`).
+- **Python 3** (standard library only) is required for the scripts. Without
+  it the skill still writes the record; rendering, checking, watch and fix
+  are unavailable.
+- The description is 1084 characters, within Claude Code's ~1,536-character
   cap. If you edit it, stay under — a truncated description silently degrades
   autonomous invocation.
 

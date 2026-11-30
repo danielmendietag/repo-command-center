@@ -3,9 +3,16 @@
 Read during Step 4. The report is not one artifact; it's a record plus one or
 more renderings of it.
 
-## Default: all three
+## Default: the record and the brief
 
-Every run writes:
+A run with no flags writes `reports/rcc-state.json` and
+`reports/rcc-content-<date>.json` and prints the brief. Everything else in
+this table is produced by `scripts/rcc_render.py` when asked for — on the
+audit (`--html`, `--lang`, `--md`, `--prompts`) or later with `render`. The
+reader is usually one person who wants to know what is wrong; a themed
+dashboard nobody opens is the most expensive thing a run can produce.
+
+The full set:
 
 | File | Purpose | Audience |
 |---|---|---|
@@ -70,8 +77,12 @@ produce inconsistent snapshots.
 
 ## Self-check before delivering
 
-The HTML is generated markup, and generated markup drifts. Before writing the
-file, verify:
+`scripts/rcc_check.py` enforces all of this and exits non-zero on a failure;
+run it instead of reading markup. On the state file it also checks that IDs
+are unique and never reused, every verify command is inside the allowlist,
+every open finding reaches a prompt, and no dependency cycle exists. On the
+HTML it adds contrast in both themes and the traceability matrix. The list
+is here so you know what a failure means:
 
 1. **Every rail button has a matching panel `id`**, and vice versa.
 2. **Every `a.xref` href resolves** — the tab exists, and the anchor exists.

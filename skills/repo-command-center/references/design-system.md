@@ -1,5 +1,8 @@
 # Design System Extraction
 
+> **How this is applied in v2.** Put the derived values in the content file's `palette.dark` / `palette.light`; `scripts/rcc_check.py` measures contrast for both. HTML and SVG shown below illustrate
+> what the renderer emits; you do not write them. See `content-schema.md`.
+
 The report should look like it belongs to the project it describes. Read this
 before writing the shell's `:root` block.
 
