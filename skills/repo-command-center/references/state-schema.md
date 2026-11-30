@@ -1,0 +1,128 @@
+# State File — the canonical record
+
+The HTML report is a *rendering*. `reports/rcc-state.json` is the **record**.
+Read this before Step 1 and before Step 4.
+
+## Why this exists
+
+Earlier versions embedded state in the HTML and expected the next run to
+recover it by reading the rendered document. That fails in a specific and
+damaging way: re-deriving structured facts from 300KB of prose is a
+reconstruction task, and reconstruction invites invention. A run would decide
+a finding was "probably resolved" from tone rather than evidence, or lose an
+ID because the phrasing had shifted.
+
+Structured state removes the reconstruction step entirely. The next run reads
+JSON, not paragraphs. Nothing is inferred that was previously written down.
+
+**Rule: never parse a prior HTML report to recover state when the JSON
+exists.** If both are present and disagree, the JSON wins and you note the
+discrepancy.
+
+## Location and lifecycle
+
+```
+reports/
+  rcc-state.json                              ← canonical, one per repo, committed
+  <repo>-command-center-YYYY-MM-DD.html       ← rendering, one per run
+  <repo>-command-center-YYYY-MM-DD.md         ← rendering, one per run
+  <repo>-prompts/P-NN-slug.md                 ← one per prompt
+```
+
+`rcc-state.json` is **cumulative and overwritten in place**, not one per run.
+It carries the full ledger from the repo's first analysis onward. Recommend
+committing it — that's what makes findings diffable in a PR and survivable
+across machines.
+
+## Schema
+
+```json
+{
+  "schema": 1,
+  "repo": "myteebox",
+  "runs": [
+    {"date":"2026-08-13","commit":"bf0a3ce","readiness":54,"criticals":3,
+     "violations":9,"coverage":"4%","owasp":{"fail":2,"risk":4,"pass":2,"na":2}}
+  ],
+  "context": {
+    "lifecycle":"pre-launch","capacity":"solo part-time","horizon":"4-6 months",
+    "audience":"self","tracker":"none","asked":"2026-08-13",
+    "answers":{"multi_app_ambition":"real, 12-month horizon"}
+  },
+  "findings": [
+    {"id":"V-05","title":"Empty catch blocks swallow errors",
+     "tab":"viol","severity":"medium","firstSeen":"2026-08-04",
+     "status":"open","runsOpen":3,
+     "locations":["packages/core/lib/features/booking/booking_repository.dart:212"],
+     "verify":{"cmd":"grep -rn 'catch (_) {}' packages/*/lib | wc -l",
+               "expectResolved":"0","lastResult":"10","lastChecked":"2026-08-13"},
+     "prompts":["P-13"]}
+  ],
+  "prompts": [
+    {"id":"P-07","title":"Add Crashlytics before first store release",
+     "tab":"ready","severity":"high","effort":"~half day","dependsOn":[],
+     "firstSeen":"2026-08-04","status":"open","runsOpen":3,
+     "findings":["F-A09"],
+     "verify":{"cmd":"grep -rn firebase_crashlytics apps/*/pubspec.yaml",
+               "expectResolved":"non-empty","lastResult":"","lastChecked":"2026-08-13"}}
+  ],
+  "retiredIds": ["P-04"],
+  "structuralGaps": [
+    {"id":"G-01","title":"No shared observability package",
+     "implies":"package-per-domain monorepo with multi-app ambition",
+     "status":"open","firstSeen":"2026-08-13","prompts":["P-07"]}
+  ]
+}
+```
+
+Every ID the repo has ever issued appears in `findings`, `prompts`,
+`structuralGaps`, or `retiredIds`. That union is the collision check — a new
+ID must exceed every number in it.
+
+## Verify commands are the anti-hallucination mechanism
+
+Each finding and prompt carries a `verify` block: a **deterministic shell
+command**, and what its output looks like when the work is done. This turns
+"has P-07 been done?" from a judgment into an execution.
+
+Requirements for a verify command:
+
+- **Deterministic and read-only.** A grep, a file existence test, a version
+  read. Never a build, never a network call, never anything that mutates.
+- **Answers one question.** If you need two checks, write two findings.
+- **Stable across refactors where possible.** `grep -rn firebase_crashlytics
+  apps/*/pubspec.yaml` survives a file move; a line-number check does not.
+- **`expectResolved` states the passing output** — `"0"`, `"non-empty"`,
+  `"absent"` — so the comparison is mechanical.
+
+On a delta run: execute every verify command, record `lastResult` and
+`lastChecked`, and derive status from the output. Where a command no longer
+runs (the path is gone, the tool is missing), mark the finding `stale` and
+re-derive it from the current tree rather than guessing.
+
+**Never set a status you did not verify.** If you ran out of budget, mark it
+`unchecked` and say so in the delta strip. An honest `unchecked` is useful; a
+fabricated `done` is the failure this whole file exists to prevent.
+
+## Escalation
+
+`runsOpen` increments each run a finding survives. Use it:
+
+- 2 runs → note the age in the finding row.
+- 3+ runs → escalate. Either raise severity, or move it to an "accepted debt"
+  section with the team's reasoning from the interview. A finding restated
+  identically three times is a report that isn't being read; say so.
+
+## When there's no state file but prior HTML exists
+
+Older reports predate this file. Recover what you can:
+
+1. Read the embedded `<script id="rcc-state">` block if present.
+2. Otherwise scrape prompt IDs and titles from `<details class="prompt" id=…>`
+   and the header badges.
+3. Build `rcc-state.json` from what you recovered, mark recovered entries
+   `"firstSeen"` with the prior report's date and `"recovered": true`.
+4. Say in the delta strip that the baseline was reconstructed and may be
+   partial.
+
+This is a one-time migration. After it, the JSON is authoritative.

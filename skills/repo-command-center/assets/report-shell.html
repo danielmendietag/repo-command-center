@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<!--
+  REPO COMMAND CENTER — report shell
+  Self-contained by design: no CDN, no webfonts, no external assets.
+  These reports get emailed, committed, and opened offline from file://.
+
+  HOW TO USE
+  - Replace every {{PLACEHOLDER}}.
+  - Delete <section> blocks for tabs that don't apply, AND their rail button.
+  - Bilingual: every user-facing string needs both languages. Short strings use
+      <t data-en="Architecture" data-es="Arquitectura"></t>
+    Block content uses paired wrappers:
+      <div class="l en">...English...</div><div class="l es">...Spanish...</div>
+    Untranslated text will simply show in both modes — acceptable for code,
+    file paths, and identifiers, which must NOT be translated.
+  - Themes: both palettes are derived from the analyzed repo. See
+    references/design-system.md. Verify contrast on BOTH before shipping.
+  - Provenance badges on any claim that isn't directly observed:
+      <span class="prov obs">observed</span> / .inf / .usr
+  - Confidence on judgment claims: <span class="conf med">medium</span>
+  - Status pills: .ok .warn .bad .na
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{REPO_NAME}} — Command Center</title>
+<style>
+  /* ===== PALETTE =====
+     Derive BOTH themes from the analyzed repo's design system.
+     Keep --ok/--warn/--bad semantic even if the brand disagrees.
+     Body text must clear 4.5:1 in both themes. Record source in footer. */
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:#2d333b;
+    --ink:#e6edf3; --ink2:#9aa7b4; --ink3:#6e7b8a;
+    --accent:#4a9eff; --accent-soft:rgba(74,158,255,.14);
+    --ok:#3fb950; --warn:#d29922; --bad:#f85149; --na:#6e7b8a;
+    --add:rgba(63,185,80,.13); --del:rgba(248,81,73,.13);
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  [data-theme="light"]{
+    --bg:#ffffff; --panel:#f6f8fa; --panel2:#eef1f4; --line:#d5dbe2;
+    --ink:#1c2128; --ink2:#4a545e; --ink3:#6d7681;
+    --accent:#0860c4; --accent-soft:rgba(8,96,196,.10);
+    --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e; --na:#6d7681;
+    --add:rgba(26,127,55,.10); --del:rgba(207,34,46,.10);
+    --shadow:0 1px 3px rgba(27,31,36,.12);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);
+       -webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+
+  /* ===== LANGUAGE ===== */
+  .l{display:none} body[data-lang="en"] .l.en{display:block}
+  body[data-lang="es"] .l.es{display:block}
+  t::after{content:attr(data-en)}
+  body[data-lang="es"] t::after{content:attr(data-es)}
+
+  /* ===== LAYOUT: side rail + content ===== */
+  .app{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:100vh}
+  .rail{border-right:1px solid var(--line);background:var(--panel);
+        position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 0 18px;
+        display:flex;flex-direction:column;gap:4px}
+  .rail-brand{padding:0 18px 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .rail-brand .nm{font-size:15px;font-weight:650;letter-spacing:-.01em;
+                  word-break:break-word;line-height:1.3}
+  .rail-brand .sb{font:10px var(--mono);color:var(--ink3);letter-spacing:.08em;
+                  text-transform:uppercase;margin-top:5px}
+  .rail button.tab{display:flex;align-items:center;gap:9px;width:100%;background:none;
+        border:0;border-left:2px solid transparent;color:var(--ink2);text-align:left;
+        font:13px var(--sans);padding:9px 18px;cursor:pointer;transition:.12s}
+  .rail button.tab:hover{color:var(--ink);background:var(--accent-soft)}
+  .rail button.tab[aria-selected="true"]{color:var(--accent);border-left-color:var(--accent);
+        background:var(--accent-soft);font-weight:600}
+  .rail .num{font:10px var(--mono);color:var(--ink3);min-width:15px}
+  .rail button.tab[aria-selected="true"] .num{color:var(--accent)}
+  .rail .flag{margin-left:auto;font:9px var(--mono);padding:2px 5px;border-radius:3px}
+  .rail .flag.bad{background:rgba(248,81,73,.16);color:var(--bad)}
+  .rail .flag.warn{background:rgba(210,153,34,.16);color:var(--warn)}
+  .rail-sp{flex:1}
+  .toggles{display:flex;gap:8px;padding:14px 18px 0;border-top:1px solid var(--line);
+           margin-top:12px}
+  .tg{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--ink2);
+      font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;
+      padding:8px 6px;border-radius:6px;cursor:pointer;transition:.15s}
+  .tg:hover{color:var(--ink);border-color:var(--accent)}
+
+  .main{min-width:0;padding:30px 34px 80px;max-width:1140px}
+
+  /* ===== HEADER ===== */
+  header{border-bottom:1px solid var(--line);padding-bottom:26px}
+  .eyebrow{font:11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+           color:var(--ink3);margin-bottom:11px}
+  h1{margin:0 0 6px;font-size:29px;letter-spacing:-.02em}
+  .meta{font:12px var(--mono);color:var(--ink3);margin-bottom:16px}
+  .purpose{font-size:16.5px;line-height:1.65;max-width:76ch;margin:0 0 22px}
+  .badges{display:flex;flex-wrap:wrap;gap:10px}
+  .badge{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+         padding:10px 14px;min-width:128px;box-shadow:var(--shadow)}
+  .badge .k{font:10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+  .badge .v{font-size:21px;font-weight:650;margin-top:5px;letter-spacing:-.01em}
+  .v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.bad{color:var(--bad)} .v.na{color:var(--na)}
+
+  .delta{display:flex;flex-wrap:wrap;gap:18px;align-items:baseline;margin-top:15px;
+         padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:13px}
+  .d-item{color:var(--ink2)} .d-item b{color:var(--ink);font-weight:600}
+  .up{color:var(--ok);font-weight:600} .down{color:var(--bad);font-weight:600}
+  .d-sub{color:var(--ink3);font:11px var(--mono);margin-left:auto}
+
+  .banner{background:rgba(210,153,34,.11);border:1px solid rgba(210,153,34,.4);
+          border-left:3px solid var(--warn);border-radius:6px;padding:12px 16px;
+          margin-top:15px;font-size:14px}
+  .limits{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--ink3);
+          border-radius:6px;padding:14px 18px;margin-top:15px;font-size:13.5px;color:var(--ink2)}
+  .limits h4{margin:0 0 8px;font:11px var(--mono);letter-spacing:.1em;
+             text-transform:uppercase;color:var(--ink3);font-weight:500}
+  .limits ul{margin:0;padding-left:18px} .limits li{margin-bottom:5px}
+
+  /* ===== PANELS ===== */
+  section[role=tabpanel]{display:none;padding-top:28px}
+  section[role=tabpanel].active{display:block}
+  h2{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--ink2);font-size:14px;margin:0 0 22px;max-width:76ch}
+  h3{margin:30px 0 12px;font:600 12px/1 var(--mono);letter-spacing:.1em;
+     text-transform:uppercase;color:var(--ink3)}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+        padding:18px 20px;margin-bottom:12px}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(258px,1fr))}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 18px}
+  th{text-align:left;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;
+     color:var(--ink3);border-bottom:1px solid var(--line);padding:9px 12px 9px 0;font-weight:500}
+  td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  code{font:12.5px var(--mono);background:var(--panel2);padding:2px 6px;border-radius:4px}
+  ul{margin:0 0 14px;padding-left:20px} li{margin-bottom:7px}
+
+  .pill{display:inline-block;font:10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;
+        padding:4px 8px;border-radius:4px;white-space:nowrap}
+  .pill.ok{background:rgba(63,185,80,.15);color:var(--ok)}
+  .pill.warn{background:rgba(210,153,34,.15);color:var(--warn)}
+  .pill.bad{background:rgba(248,81,73,.15);color:var(--bad)}
+  .pill.na{background:rgba(110,123,138,.15);color:var(--na)}
+  .prov{display:inline-block;font:9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+        padding:3px 6px;border-radius:3px;border:1px solid;margin-left:6px;vertical-align:middle}
+  .prov.obs{color:var(--ok);border-color:rgba(63,185,80,.35)}
+  .prov.inf{color:var(--warn);border-color:rgba(210,153,34,.35)}
+  .prov.usr{color:var(--accent);border-color:var(--accent)}
+  .conf{display:inline-block;font:9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+        padding:3px 6px;border-radius:3px;margin-left:5px;vertical-align:middle;border:1px dashed}
+  .conf.hi{color:var(--ink2);border-color:var(--line)}
+  .conf.med{color:var(--warn);border-color:rgba(210,153,34,.3)}
+  .conf.lo{color:var(--bad);border-color:rgba(248,81,73,.3)}
+
+  /* ===== CODE & DIFFS ===== */
+  .code{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+        margin:14px 0 18px;overflow:hidden}
+  .code-hd{display:flex;align-items:center;gap:10px;padding:9px 14px;
+           background:var(--panel2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .code-hd .fname{font:11.5px var(--mono);color:var(--ink2)}
+  .code-hd .loc{font:10px var(--mono);color:var(--ink3)}
+  .code-hd .tagline{font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase;
+                    padding:3px 6px;border-radius:3px;background:var(--accent-soft);color:var(--accent)}
+  .code pre{margin:0;padding:12px 0;overflow-x:auto;font:12.5px/1.65 var(--mono);
+            background:transparent;border:0}
+  .code .row{display:block;padding:0 14px;white-space:pre}
+  .code .row.add{background:var(--add);border-left:2px solid var(--ok)}
+  .code .row.del{background:var(--del);border-left:2px solid var(--bad)}
+  .code .row.hl{background:var(--accent-soft);border-left:2px solid var(--accent)}
+  .code .ln{display:inline-block;min-width:34px;color:var(--ink3);
+            -webkit-user-select:none;user-select:none;text-align:right;padding-right:12px}
+  .code .cap{padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;
+             color:var(--ink3);background:var(--panel2)}
+
+  /* ===== ACTIONS / PROMPTS ===== */
+  .actions-h{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;
+             color:var(--accent);margin:34px 0 4px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+  .actions-note{font-size:13px;color:var(--ink3);margin:8px 0 14px}
+  details.prompt{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+  details.prompt[open]{border-color:var(--accent)}
+  details.prompt summary{display:flex;align-items:center;gap:10px;padding:12px 16px;
+                         cursor:pointer;flex-wrap:wrap;list-style:none}
+  details.prompt summary::-webkit-details-marker{display:none}
+  details.prompt summary::before{content:'▸';color:var(--ink3);font-size:11px;transition:transform .15s}
+  details.prompt[open] summary::before{transform:rotate(90deg)}
+  .prompt-id{font:11px var(--mono);color:var(--accent);font-weight:600}
+  .prompt-ttl{font-size:14px;font-weight:600;flex:1;min-width:170px}
+  .prompt-meta{font:10px var(--mono);color:var(--ink3);letter-spacing:.05em}
+  .prompt-body{border-top:1px solid var(--line);padding:14px 16px}
+  .prompt-body pre{margin:0;max-height:420px;overflow-y:auto;white-space:pre-wrap;
+                   word-wrap:break-word;background:var(--panel2);border:1px solid var(--line);
+                   border-radius:6px;padding:13px 15px;font:12.5px/1.6 var(--mono)}
+  .copy{background:var(--panel2);border:1px solid var(--line);color:var(--ink2);
+        font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;
+        padding:6px 11px;border-radius:5px;cursor:pointer}
+  .copy:hover{color:var(--ink);border-color:var(--accent)}
+  .copy.done{color:var(--ok);border-color:var(--ok)}
+  .briefing-ref{font-size:12px;color:var(--ink3);font-style:italic;margin-bottom:10px}
+  details.prompt.done{opacity:.62}
+  details.prompt.done .prompt-ttl{text-decoration:line-through;text-decoration-color:var(--ink3)}
+  .st{display:inline-block;font:9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+      padding:3px 6px;border-radius:3px}
+  .st.done{background:rgba(63,185,80,.15);color:var(--ok)}
+  .st.new{background:var(--accent-soft);color:var(--accent)}
+  .st.stale{background:rgba(210,153,34,.15);color:var(--warn)}
+
+  /* ===== FIGURES ===== */
+  figure{margin:18px 0 24px}
+  figure svg{width:100%;height:auto;display:block}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:9px;line-height:1.5}
+
+  /* ===== READINESS / GANTT ===== */
+  .score{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+  .score .n{font-size:52px;font-weight:700;letter-spacing:-.03em;line-height:1}
+  .score .lbl{color:var(--ink2);font-size:14px}
+  .bar{height:7px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:14px 0 22px}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));
+            border-radius:4px}
+  .reasoning{border-left:2px solid var(--line);padding-left:16px;color:var(--ink2);font-size:14px}
+  .reasoning strong{color:var(--ink)}
+  .gantt{font-size:13px}
+  .gantt .row{display:grid;grid-template-columns:186px 1fr;gap:14px;align-items:center;
+              padding:7px 0;border-bottom:1px solid var(--line)}
+  .gantt .row:last-child{border-bottom:0}
+  .gantt .task{color:var(--ink2)}
+  .gantt .track{position:relative;height:24px;background:var(--panel2);border-radius:4px}
+  .gantt .bar-i{position:absolute;height:100%;border-radius:4px;background:var(--accent);
+                opacity:.88;display:flex;align-items:center;padding:0 9px;
+                font:10px var(--mono);color:var(--bg);font-weight:600;overflow:hidden}
+  .gantt .bar-i.next{background:var(--warn)} .gantt .bar-i.later{background:var(--na)}
+  .phases{display:grid;grid-template-columns:186px 1fr;gap:14px;margin-bottom:8px}
+  .phases .heads{display:grid;grid-template-columns:repeat(3,1fr);
+                 font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+
+  a.xref{color:var(--accent);text-decoration:none;border-bottom:1px dotted currentColor;cursor:pointer}
+  a.xref:hover{border-bottom-style:solid}
+  :target{animation:flash 1.6s ease}
+  @keyframes flash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+
+  /* runtime integrity badge — only appears when something is broken */
+  #rcc-check{position:fixed;right:14px;bottom:14px;z-index:99;background:var(--bad);
+             color:#fff;font:11px var(--mono);padding:8px 12px;border-radius:6px;
+             cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:330px}
+  #rcc-check ul{margin:8px 0 0;padding-left:16px;font-size:10.5px}
+  @media print{#rcc-check{display:none}}
+
+  footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);
+         font:11px var(--mono);color:var(--ink3);display:flex;justify-content:space-between;
+         flex-wrap:wrap;gap:10px}
+
+  /* ===== ANIMATION =====
+     Elements start in their resting state; .anim marks them animatable and JS
+     adds .go when they scroll into view. If JS never runs, nothing is hidden. */
+  .anim.ready{opacity:0}
+  .anim.ready.go{animation:rise .5s cubic-bezier(.2,.7,.3,1) forwards}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .bar>span.ready,.gantt .bar-i.ready{width:0!important;transition:width .8s cubic-bezier(.2,.7,.3,1)}
+  svg .draw.ready{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+  svg .draw.ready.go{transition:stroke-dashoffset 1s ease-out;stroke-dashoffset:0}
+  svg .pop.ready{opacity:0} svg .pop.ready.go{animation:rise .45s ease forwards}
+  svg .grow.ready{transform:scaleX(0);transform-origin:left}
+  svg .grow.ready.go{transition:transform .7s cubic-bezier(.2,.7,.3,1);transform:scaleX(1)}
+  @media (prefers-reduced-motion:reduce){
+    .anim.ready,.anim.ready.go{opacity:1!important;animation:none!important;transform:none!important}
+    svg .draw.ready,svg .pop.ready,svg .grow.ready{stroke-dashoffset:0!important;opacity:1!important;
+      transform:none!important;transition:none!important;animation:none!important}
+    .bar>span.ready,.gantt .bar-i.ready{transition:none!important}
+    html{scroll-behavior:auto}
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr}
+    .rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;
+          border-right:0;border-bottom:1px solid var(--line);padding:12px}
+    .rail-brand{width:100%;padding:0 6px 10px;margin-bottom:8px}
+    .rail button.tab{width:auto;border-left:0;border-bottom:2px solid transparent;padding:8px 11px}
+    .rail button.tab[aria-selected="true"]{border-left:0;border-bottom-color:var(--accent)}
+    .rail .num,.rail .flag{display:none}
+    .rail-sp{display:none} .toggles{border-top:0;margin:0;padding:0 6px;width:100%}
+    .main{padding:20px 16px 60px}
+  }
+
+  /* ===== PRINT ===== */
+  @media print{
+    .rail,.copy,.toggles{display:none}
+    .app{display:block}
+    section[role=tabpanel]{display:block!important;page-break-before:always}
+    details.prompt>.prompt-body{display:block!important}
+    figure,.code{page-break-inside:avoid}
+    .anim.ready{opacity:1!important;animation:none!important}
+    body{background:#fff;color:#111}
+  }
+</style>
+</head>
+<body data-theme="dark" data-lang="en">
+<div class="app">
+
+<!-- ===================== SIDE RAIL ===================== -->
+<nav class="rail" role="tablist" aria-label="Report sections">
+  <div class="rail-brand">
+    <div class="nm">{{REPO_NAME}}</div>
+    <div class="sb">{{PLATFORM_TYPE}} · {{DATE}}</div>
+  </div>
+  <button class="tab" role="tab" aria-selected="true"  data-tab="arch"><span class="num">01</span><t data-en="Architecture" data-es="Arquitectura"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="stack"><span class="num">02</span><t data-en="Tech Stack" data-es="Stack técnico"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="viol"><span class="num">03</span><t data-en="Violations" data-es="Violaciones"></t><span class="flag bad">{{VIOL_COUNT}}</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="ready"><span class="num">04</span><t data-en="Readiness" data-es="Preparación"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="owasp"><span class="num">05</span><t data-en="OWASP" data-es="OWASP"></t><span class="flag warn">{{OWASP_FLAG}}</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="deliv"><span class="num">06</span><t data-en="Deliverables" data-es="Entregables"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="store"><span class="num">07</span><t data-en="Store Governance" data-es="Gobernanza de tienda"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="paths"><span class="num">08</span><t data-en="Pathways" data-es="Rutas"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="target"><span class="num">09</span><t data-en="100% Target" data-es="Meta 100%"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="docs"><span class="num">10</span><t data-en="Usage &amp; Docs" data-es="Uso y documentación"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="road"><span class="num">11</span><t data-en="Roadmap" data-es="Hoja de ruta"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="dist"><span class="num">12</span><t data-en="Distribution" data-es="Distribución"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="integ"><span class="num">13</span><t data-en="Integrations" data-es="Integraciones"></t></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="brief"><span class="num">14</span><t data-en="Repo Briefing" data-es="Briefing del repo"></t></button>
+  <div class="rail-sp"></div>
+  <div class="toggles">
+    <button class="tg" id="theme-tg" type="button" aria-label="Toggle theme">◐ <span id="theme-lbl">Light</span></button>
+    <button class="tg" id="lang-tg" type="button" aria-label="Cambiar idioma">⇄ <span id="lang-lbl">ES</span></button>
+  </div>
+</nav>
+
+<!-- ===================== MAIN ===================== -->
+<div class="main">
+<header>
+  <div class="eyebrow"><t data-en="Repository Command Center" data-es="Centro de mando del repositorio"></t></div>
+  <h1>{{REPO_NAME}}</h1>
+  <div class="meta">{{PLATFORM_TYPE}} · {{PRIMARY_LANGUAGE}} · {{LIFECYCLE_STAGE}} · {{DATE}} · {{LAST_COMMIT}}</div>
+  <div class="l en"><p class="purpose">{{PURPOSE_EN}}</p></div>
+  <div class="l es"><p class="purpose">{{PURPOSE_ES}}</p></div>
+  <div class="badges">
+    <div class="badge"><div class="k"><t data-en="Readiness" data-es="Preparación"></t></div><div class="v {{READINESS_CLASS}}">{{READINESS_PCT}}%</div></div>
+    <div class="badge"><div class="k"><t data-en="Critical" data-es="Críticos"></t></div><div class="v {{CRIT_CLASS}}">{{CRIT_COUNT}}</div></div>
+    <div class="badge"><div class="k"><t data-en="Open PRs" data-es="PRs abiertos"></t></div><div class="v">{{PR_COUNT}}</div></div>
+    <div class="badge"><div class="k"><t data-en="Coverage" data-es="Cobertura"></t></div><div class="v {{COV_CLASS}}">{{COVERAGE}}</div></div>
+    <div class="badge"><div class="k"><t data-en="Violations" data-es="Violaciones"></t></div><div class="v {{VIOL_CLASS}}">{{VIOL_COUNT}}</div></div>
+  </div>
+
+  <!-- Delta strip — omit entirely on a baseline (first) run. -->
+  {{DELTA_STRIP}}
+
+  <!-- Keep ONLY if the interview was skipped. Delete otherwise. -->
+  <div class="banner">{{CONTEXT_WARNING_BANNER}}</div>
+
+  <div class="limits">
+    <h4><t data-en="What this analysis could not see" data-es="Lo que este análisis no pudo observar"></t></h4>
+    <div class="l en">{{LIMITATIONS_EN}}</div>
+    <div class="l es">{{LIMITATIONS_ES}}</div>
+  </div>
+</header>
+
+<!-- Machine-readable state for the next run's delta. ALWAYS emit. -->
+<script type="application/json" id="rcc-state">
+{{RCC_STATE_JSON}}
+</script>
+
+<section role="tabpanel" id="arch" class="active">
+  <h2><t data-en="Architectural Overview" data-es="Panorama arquitectónico"></t></h2>
+  <div class="l en"><p class="sub">{{ARCH_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{ARCH_SUMMARY_ES}}</p></div>
+  <figure class="anim">{{ARCH_TOPOLOGY_SVG}}<figcaption>{{ARCH_TOPOLOGY_CAPTION}}</figcaption></figure>
+  <h3><t data-en="Layers &amp; boundaries" data-es="Capas y fronteras"></t></h3>
+  <figure class="anim">{{ARCH_LAYER_SVG}}<figcaption>{{ARCH_LAYER_CAPTION}}</figcaption></figure>
+  {{ARCH_LAYERS_TABLE}}
+  <h3><t data-en="Key flows" data-es="Flujos clave"></t></h3>
+  <figure class="anim">{{SEQ_DIAGRAM_1}}<figcaption>{{SEQ_CAPTION_1}}</figcaption></figure>
+  <figure class="anim">{{SEQ_DIAGRAM_2}}<figcaption>{{SEQ_CAPTION_2}}</figcaption></figure>
+  <h3><t data-en="Pattern assessment" data-es="Evaluación de patrones"></t></h3>
+  {{ARCH_EVIDENCE_SNIPPETS}}
+  <div class="card">{{ARCH_PATTERN_VERDICT}}</div>
+
+  <!-- ACTIONS BLOCK — repeat at the end of every tab with actionable findings.
+       Delete the example; keep the structure. -->
+  <div class="actions-h"><t data-en="Addressing this" data-es="Cómo abordarlo"></t> — {{N}} <t data-en="prompts" data-es="prompts"></t></div>
+  <p class="actions-note">{{ACTIONS_INTRO}}</p>
+  <p class="briefing-ref"><t data-en="Each assumes the Repo Briefing has been pasted first." data-es="Cada uno asume que el Briefing del repo se pegó primero."></t></p>
+  <details class="prompt" id="{{PROMPT_ID}}">
+    <summary>
+      <span class="prompt-id">{{PROMPT_ID}}</span>
+      <span class="prompt-ttl">{{PROMPT_TITLE}}</span>
+      <span class="prompt-meta">{{SEVERITY}} · {{EFFORT}} · depends {{DEPENDS_ON}}</span>
+      <span class="prov {{PROV_CLASS}}">{{PROV_LABEL}}</span>
+      <button class="copy" type="button">Copy</button>
+    </summary>
+    <div class="prompt-body"><pre><code>{{PROMPT_BODY}}</code></pre></div>
+  </details>
+  {{MORE_PROMPTS}}
+</section>
+
+<section role="tabpanel" id="stack">
+  <h2><t data-en="Tech Stack" data-es="Stack técnico"></t></h2>
+  <div class="l en"><p class="sub">{{STACK_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{STACK_SUMMARY_ES}}</p></div>
+  <figure class="anim">{{STACK_TOPOLOGY_SVG}}<figcaption>{{STACK_TOPOLOGY_CAPTION}}</figcaption></figure>
+  {{STACK_TABLES}}
+  <h3><t data-en="Consumed services" data-es="Servicios consumidos"></t></h3>
+  {{CONSUMED_SERVICES_TABLE}}
+  {{STACK_EVIDENCE_SNIPPETS}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="viol">
+  <h2><t data-en="Violations &amp; Architectural Drift" data-es="Violaciones y deriva arquitectónica"></t></h2>
+  <div class="l en"><p class="sub">{{VIOL_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{VIOL_SUMMARY_ES}}</p></div>
+  <figure class="anim">{{DEP_GRAPH_SVG}}<figcaption>{{DEP_GRAPH_CAPTION}}</figcaption></figure>
+  {{VIOLATIONS_TABLE}}
+  <h3><t data-en="Evidence" data-es="Evidencia"></t></h3>
+  {{VIOLATION_SNIPPETS}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="ready">
+  <h2>{{READINESS_TITLE}}</h2>
+  <div class="score"><span class="n">{{READINESS_PCT}}%</span><span class="lbl">{{READINESS_LABEL}}</span></div>
+  <div class="bar"><span data-w="{{READINESS_PCT}}" style="width:{{READINESS_PCT}}%"></span></div>
+  <div class="l en"><div class="reasoning">{{READINESS_REASONING_EN}}</div></div>
+  <div class="l es"><div class="reasoning">{{READINESS_REASONING_ES}}</div></div>
+  <h3><t data-en="Dimensions weighed" data-es="Dimensiones ponderadas"></t></h3>
+  <figure class="anim">{{READINESS_CHART_SVG}}<figcaption>{{READINESS_CHART_CAPTION}}</figcaption></figure>
+  {{READINESS_TABLE}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="owasp">
+  <h2><t data-en="OWASP Top 10 (2021) Posture" data-es="Postura OWASP Top 10 (2021)"></t></h2>
+  <div class="l en"><p class="sub">{{OWASP_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{OWASP_SUMMARY_ES}}</p></div>
+  <figure class="anim">{{OWASP_STRIP_SVG}}<figcaption>{{OWASP_STRIP_CAPTION}}</figcaption></figure>
+  {{OWASP_TABLE}}
+  <h3><t data-en="Evidence" data-es="Evidencia"></t></h3>
+  {{OWASP_SNIPPETS}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="deliv">
+  <h2><t data-en="Next Deliverables" data-es="Próximos entregables"></t></h2>
+  <div class="l en"><p class="sub">{{DELIV_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{DELIV_SUMMARY_ES}}</p></div>
+  <h3><t data-en="Open pull requests" data-es="Pull requests abiertos"></t></h3>
+  {{PR_TABLE}}
+  <figure class="anim">{{BRANCH_TIMELINE_SVG}}<figcaption>{{BRANCH_TIMELINE_CAPTION}}</figcaption></figure>
+  <h3><t data-en="Queued work" data-es="Trabajo en cola"></t></h3>
+  {{QUEUE_TABLE}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="store">
+  <h2><t data-en="Store Governance &amp; TestFlight Readiness" data-es="Gobernanza de tienda y TestFlight"></t></h2>
+  <div class="l en"><p class="sub">{{STORE_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{STORE_SUMMARY_ES}}</p></div>
+  {{STORE_TABLE}}
+  <h3><t data-en="Release &amp; signing flow" data-es="Flujo de release y firma"></t></h3>
+  <figure class="anim">{{RELEASE_FLOW_SVG}}<figcaption>{{RELEASE_FLOW_CAPTION}}</figcaption></figure>
+  {{STORE_SNIPPETS}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="paths">
+  <h2><t data-en="Current Picture &amp; Pathways Forward" data-es="Situación actual y rutas a seguir"></t></h2>
+  <div class="l en"><p class="sub">{{PATHS_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{PATHS_SUMMARY_ES}}</p></div>
+  <figure class="anim">{{PATHS_DECISION_SVG}}<figcaption>{{PATHS_DECISION_CAPTION}}</figcaption></figure>
+  <div class="grid">{{PATH_CARDS}}</div>
+  <h3><t data-en="Cost of each path" data-es="Costo de cada ruta"></t></h3>
+  {{PATHS_EFFORT_TABLE}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="target">
+  <h2><t data-en="The 100% Target" data-es="La meta del 100%"></t></h2>
+  <div class="l en"><p class="sub">{{TARGET_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{TARGET_SUMMARY_ES}}</p></div>
+  <figure class="anim">{{TARGET_BURNDOWN_SVG}}<figcaption>{{TARGET_BURNDOWN_CAPTION}}</figcaption></figure>
+  {{TARGET_TABLE}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="docs">
+  <h2><t data-en="Usage &amp; Documentation" data-es="Uso y documentación"></t></h2>
+  <div class="l en"><p class="sub">{{DOCS_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{DOCS_SUMMARY_ES}}</p></div>
+  <h3><t data-en="Orientation — where to start" data-es="Orientación — por dónde empezar"></t></h3>
+  <figure class="anim">{{DOCS_ORIENTATION_SVG}}<figcaption>{{DOCS_ORIENTATION_CAPTION}}</figcaption></figure>
+  {{DOCS_BODY}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="road">
+  <h2><t data-en="Roadmap" data-es="Hoja de ruta"></t></h2>
+  <div class="l en"><p class="sub">{{ROADMAP_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{ROADMAP_SUMMARY_ES}}</p></div>
+  <div class="gantt">
+    <div class="phases"><div></div><div class="heads"><div>Now</div><div>Next</div><div>Later</div></div></div>
+    {{GANTT_ROWS}}
+  </div>
+  <p class="actions-note">{{GANTT_DEPS_NOTE}}</p>
+  <h3><t data-en="Effort totals" data-es="Totales de esfuerzo"></t></h3>
+  {{EFFORT_TOTALS_TABLE}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="dist">
+  <h2><t data-en="Distribution Model" data-es="Modelo de distribución"></t></h2>
+  <div class="l en"><p class="sub">{{DIST_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{DIST_SUMMARY_ES}}</p></div>
+  <figure class="anim">{{DIST_MATRIX_SVG}}<figcaption>{{DIST_MATRIX_CAPTION}}</figcaption></figure>
+  {{DIST_TABLE}}
+  <h3><t data-en="Recommendation" data-es="Recomendación"></t></h3>
+  <div class="card">{{DIST_RECOMMENDATION}}</div>
+</section>
+
+<section role="tabpanel" id="integ">
+  <h2><t data-en="Platform Integrations" data-es="Integraciones de plataforma"></t></h2>
+  <div class="l en"><p class="sub">{{INTEG_SUMMARY_EN}}</p></div>
+  <div class="l es"><p class="sub">{{INTEG_SUMMARY_ES}}</p></div>
+  {{INTEG_TABLE}}
+  {{ACTIONS_BLOCK}}
+</section>
+
+<section role="tabpanel" id="brief">
+  <h2><t data-en="Repo Briefing" data-es="Briefing del repositorio"></t></h2>
+  <div class="l en"><p class="sub">The shared context every prompt assumes. Paste it once at the
+    start of a working session, then paste individual prompts.</p></div>
+  <div class="l es"><p class="sub">El contexto compartido que asume cada prompt. Pégalo una vez al
+    inicio de la sesión y luego pega los prompts individuales.</p></div>
+  <details class="prompt" open>
+    <summary>
+      <span class="prompt-ttl"><t data-en="Repo briefing — paste first" data-es="Briefing — pegar primero"></t></span>
+      <button class="copy" type="button">Copy</button>
+    </summary>
+    <div class="prompt-body"><pre><code>{{REPO_BRIEFING}}</code></pre></div>
+  </details>
+  <h3><t data-en="Prompt index" data-es="Índice de prompts"></t></h3>
+  {{PROMPT_INDEX_TABLE}}
+  <!-- ID reconciliation — include ONLY when a prior run renumbered IDs.
+       Delete otherwise. See references/baseline-diff.md. -->
+  {{ID_RECONCILIATION}}
+  <h3><t data-en="Files" data-es="Archivos"></t></h3>
+  <p class="actions-note"><t data-en="Also written to" data-es="También escritos en"></t> <code>{{PROMPTS_DIR}}</code></p>
+</section>
+
+<footer>
+  <span>{{REPO_NAME}} · {{COMMIT_SHA}}</span>
+  <span>{{PALETTE_SOURCE}} · {{GENERATION_NOTE}}</span>
+</footer>
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+(function(){
+  var body = document.body;
+
+  /* ---- tabs ---- */
+  var tabs = document.querySelectorAll('.rail button.tab');
+  function show(id){
+    tabs.forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.tab===id)); });
+    document.querySelectorAll('section[role=tabpanel]').forEach(function(s){
+      s.classList.toggle('active', s.id===id);
+    });
+    replay(document.getElementById(id));
+  }
+  tabs.forEach(function(b){
+    b.addEventListener('click', function(){ show(b.dataset.tab); window.scrollTo({top:0}); });
+  });
+
+  /* ---- theme ---- */
+  var tBtn=document.getElementById('theme-tg'), tLbl=document.getElementById('theme-lbl');
+  tBtn.addEventListener('click', function(){
+    var next = body.dataset.theme==='dark' ? 'light' : 'dark';
+    body.dataset.theme = next;
+    tLbl.textContent = next==='dark' ? 'Light' : 'Dark';
+  });
+
+  /* ---- language ---- */
+  var lBtn=document.getElementById('lang-tg'), lLbl=document.getElementById('lang-lbl');
+  lBtn.addEventListener('click', function(){
+    var next = body.dataset.lang==='en' ? 'es' : 'en';
+    body.dataset.lang = next;
+    document.documentElement.lang = next;
+    lLbl.textContent = next==='en' ? 'ES' : 'EN';
+  });
+
+  /* ---- cross-tab links: href="#owasp:F-A01" ---- */
+  function goto(hash){
+    var raw=hash.replace(/^#/,''); if(!raw) return;
+    var p=raw.split(':'), tab=p[0], anchor=p[1];
+    if(document.querySelector('.rail button[data-tab="'+tab+'"]')) show(tab);
+    if(anchor){ var el=document.getElementById(anchor);
+      if(el){ el.scrollIntoView({block:'center'}); location.hash=anchor; } }
+  }
+  document.querySelectorAll('a.xref').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); goto(a.getAttribute('href')); });
+  });
+  if(location.hash) setTimeout(function(){ goto(location.hash); },0);
+
+  /* ---- copy ---- */
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      var root=btn.closest('details')||btn.closest('.code')||btn.closest('.prompt');
+      var pre=root&&root.querySelector('pre'); if(!pre) return;
+      var text=pre.innerText;
+      function done(){ btn.textContent='Copied'; btn.classList.add('done');
+        setTimeout(function(){ btn.textContent='Copy'; btn.classList.remove('done'); },1600); }
+      function fb(){ var ta=document.createElement('textarea'); ta.value=text;
+        ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); done(); }catch(err){ btn.textContent='Select manually'; }
+        document.body.removeChild(ta); }
+      if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fb); }
+      else fb();
+    });
+  });
+
+  /* ---- animation ----
+     Progressive enhancement: mark animatable elements .ready only once JS is
+     running, so a JS-less or print render shows everything at rest. */
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduce){
+    var sel = '.anim, .bar>span, .gantt .bar-i, svg .draw, svg .pop, svg .grow';
+    document.querySelectorAll(sel).forEach(function(el){
+      el.classList.add('ready');
+      if(el.tagName==='SPAN' && el.parentElement.classList.contains('bar')){
+        el.dataset.w = el.dataset.w || parseFloat(el.style.width)||0;
+      }
+      if(el.classList.contains('bar-i')){ el.dataset.w = parseFloat(el.style.width)||0; }
+      if(el.classList.contains('draw')){
+        try{ var L=el.getTotalLength(); el.style.setProperty('--len', L); }catch(e){}
+      }
+    });
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(!en.isIntersecting) return;
+        var el=en.target, i=+(el.dataset.i||0);
+        setTimeout(function(){
+          el.classList.add('go');
+          if(el.dataset.w!==undefined) el.style.width = el.dataset.w+'%';
+        }, i*70);
+        io.unobserve(el);
+      });
+    }, {threshold:.15});
+    document.querySelectorAll(sel).forEach(function(el,i){
+      if(!el.dataset.i) el.dataset.i = i%8;   // stagger within a view
+      io.observe(el);
+    });
+    /* re-run when a tab becomes visible, since hidden elements never intersect */
+    window.replay = function(panel){
+      if(!panel) return;
+      panel.querySelectorAll(sel).forEach(function(el){ if(!el.classList.contains('go')) io.observe(el); });
+    };
+  } else { window.replay=function(){}; }
+  if(!window.replay) window.replay=function(){};
+  function replay(p){ window.replay(p); }
+
+  /* ---- integrity self-check ----
+     Generated markup drifts. Surface breakage rather than letting a reader
+     find it by clicking something that does nothing. */
+  (function check(){
+    var errs=[], panels={}, dupes={};
+    document.querySelectorAll('[id]').forEach(function(el){ dupes[el.id]=(dupes[el.id]||0)+1; });
+    Object.keys(dupes).forEach(function(id){
+      if(dupes[id]>1) errs.push('duplicate id: '+id+' ('+dupes[id]+'x)');
+    });
+    document.querySelectorAll('section[role=tabpanel]').forEach(function(x){ panels[x.id]=1; });
+    document.querySelectorAll('.rail button.tab').forEach(function(b){
+      if(!panels[b.dataset.tab]) errs.push('rail button with no panel: '+b.dataset.tab);
+    });
+    Object.keys(panels).forEach(function(id){
+      if(!document.querySelector('.rail button[data-tab="'+id+'"]'))
+        errs.push('panel with no rail button: '+id);
+    });
+    document.querySelectorAll('a.xref').forEach(function(a){
+      var raw=(a.getAttribute('href')||'').replace(/^#/,'');
+      if(!raw){ errs.push('xref with empty href'); return; }
+      var q=raw.split(':');
+      if(!panels[q[0]]) errs.push('xref to unknown tab: '+raw);
+      else if(q[1] && !document.getElementById(q[1])) errs.push('xref to missing anchor: '+raw);
+    });
+    document.querySelectorAll('details.prompt').forEach(function(d){
+      var lbl=d.querySelector('.prompt-id');
+      if(lbl && !d.id) errs.push('prompt without id: '+lbl.textContent.trim());
+    });
+    var left=document.body.innerHTML.match(/\{\{[A-Z_0-9]+\}\}/g);
+    if(left) errs.push('unfilled placeholders: '+left.length+' ('+left[0]+')');
+    var untl=0;
+    document.querySelectorAll('t').forEach(function(t){
+      if(!t.getAttribute('data-en')||!t.getAttribute('data-es')) untl++;
+    });
+    if(untl) errs.push('labels missing a translation: '+untl);
+    if(!errs.length) return;
+    var n=errs.length, hdr='<b>'+n+' integrity issue'+(n>1?'s':'')+'</b>';
+    var box=document.createElement('div'); box.id='rcc-check';
+    box.innerHTML=hdr+' - click to expand';
+    var open=false;
+    box.addEventListener('click', function(){
+      open=!open;
+      box.innerHTML = open ? hdr+'<ul><li>'+errs.slice(0,12).join('</li><li>')+'</li></ul>'
+                           : hdr+' - click to expand';
+    });
+    document.body.appendChild(box);
+    if(window.console) console.warn('[repo-command-center] integrity issues:', errs);
+  })();
+})();
+</script>
+</body>
+</html>
