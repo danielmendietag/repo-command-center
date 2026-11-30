@@ -65,7 +65,18 @@ class Allowlist(unittest.TestCase):
            "wc --files0-from=list.txt", "git show HEAD:.env", "git show HEAD:certs/prod.pem", "grep -r password .",
            "grep -r password", "grep -R password ./", "cat {,/etc/passwd}", "ls .*", "cat .*/secrets.txt",
            "cat .e*", "jq -n --rawfile a README.md .", "jq -f prog.jq README.md", "diff --from-file=/etc/hosts README.md",
-           "grep --include=*.pem -r KEY config"]
+           "grep --include=*.pem -r KEY config",
+           # the same two classes, other spellings (V-07)
+           "sort -uo out.txt README.md", "sort -ro README.md README.md", "sort --outp=out.txt README.md",
+           "sort --compress-prog=sh README.md", "sort -T /tmp README.md", "git diff --outpu=out.txt",
+           "git log --ext-d", "git tag -l --forc x", "wc --files0=list.txt", "find . -files0-from list.txt",
+           # (V-08)
+           "grep -r password ./.", "grep -r password ././", "grep --recurs password .", "grep --rec password",
+           "grep --dir=recurse password .", "grep -r --include=* password .", "grep -r --include=*.* password .",
+           "grep -r --include=.e* KEY .", "grep -r --inclu=.e* KEY config", "grep -r --include=*.pe? KEY config",
+           "grep --regex=root /etc/passwd", "grep --rege=root /etc/passwd", "grep --fil=list.txt README.md",
+           "cat *.pe[m]", "cat id_rs?", "cat *", "cat config/*.ke?", "cat config/*", "head -1 *.p*",
+           "cat ID_RSA", "cat .ENV", "cat certs/PROD.PEM", "wc -l id_*"]
     ALSO_OK = ["git tag", "git tag -l", "git tag -l 'v1.*'", "git tag --list --sort=-creatordate", "git tag --contains HEAD",
                "uniq -c", "sort README.md | uniq -c | sort -rn | head -5", "uniq -f 1 README.md",
                "grep -rn --include=*.py shell=True .", "grep -rli myteebox skills | wc -l | tr -d ' '",
@@ -73,7 +84,11 @@ class Allowlist(unittest.TestCase):
                "grep -n -- '--kind audit' skills/repo-command-center/SKILL.md", "grep -A 2 -n allowlist README.md",
                "find . -name '.*' -type f", "cut -d / -f 1 README.md", "tr -d '/'", "git log -1 --format=%H",
                "git show --stat HEAD", "git diff --name-only v1.0.0..HEAD", "ls .github/workflows 2>/dev/null",
-               "jq -r '.fixtures | length' evals/evals.json"]
+               "jq -r '.fixtures | length' evals/evals.json",
+               "cat docs/*.md", "wc -l skills/repo-command-center/scripts/*.py", "ls *", "ls config/*", "sort -k1,1 -t, README.md",
+               "sort -rn README.md", "git log --oneline -5", "git diff --text HEAD", "git tag --format='%(refname)' -l",
+               "grep -r --include=*.md allowlist .", "grep -rn TODO skills/./repo-command-center", "find . -name '*.pem'",
+               "grep --regexp=allowlist README.md", "grep --recursive allowlist skills"]
 
     def test_stored_commands_pass(self):
         for c in self.OK + self.ALSO_OK:

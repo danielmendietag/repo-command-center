@@ -25,6 +25,11 @@ IDs here refer to the current record (baseline 2026-11-29).
   `git tag`; no reads outside the repo or of secret-shaped files through `grep -e`, later
   pipeline stages, `--files0-from`, `git show REV:path` or whole-repo recursive grep.
   `state-schema.md` now matches the code (F-25-A08, F-25-A01, V-01, P-01).
+- Verify allowlist, second pass: `-o` inside a `sort` flag cluster, abbreviated long options
+  (`--outp=`, `--recurs`, `--regex=`), whole-repo grep spelled `./.` or with `--include=*`,
+  globs that can expand to a secret-shaped file in a command that prints contents, and
+  secret names in another letter case are all rejected. A verify command that globs
+  `*.json` or a bare `*` under `cat`/`grep`/`wc` must now name its files (V-07, V-08, P-09).
 - `rcc_fix.py`: refuses when the verify command cannot run, and a timeout is reported instead
   of raising (P-02).
 - Reference files: v1 markup instructions and the "How this is applied in v2" banners removed
@@ -32,8 +37,8 @@ IDs here refer to the current record (baseline 2026-11-29).
   `design-system.md` — 980 to 865 lines (V-04, P-07).
 
 **Known, not fixed**
-- The allowlist still approves some write and whole-repo-read spellings, for example
-  `sort -uo FILE` and `grep -r X ./.` (V-07, V-08, P-09).
+- The allowlist is a filter, not a sandbox: a recursive grep over a named directory reads
+  whatever is in it, and `git show`/`git log -p` print whatever was committed.
 - The fixture render test reads a sibling folder outside the repo and fails on a clean
   clone (V-03, P-04).
 
