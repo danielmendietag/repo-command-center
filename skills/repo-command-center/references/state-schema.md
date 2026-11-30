@@ -165,7 +165,11 @@ it enforces this mechanically; use it instead of running commands by hand.
 On a delta run: execute every verify command that passes, record `lastResult` and
 `lastChecked`, and derive status from the output. Where a command no longer
 runs (the path is gone, the tool is missing), mark the finding `stale` and
-re-derive it from the current tree rather than guessing.
+re-derive it from the current tree rather than guessing. `rcc_verify.py`
+does this from the exit status and records the reason in `lastError`. The
+shell reports only the last stage of a pipeline, so `grep x gone.md | wc -l`
+still prints `0` and exits 0: when the expectation is `"absent"` or `"0"`,
+prefer a single-stage command.
 
 **Never set a status you did not verify.** If you ran out of budget, mark it
 `unchecked` and say so in the delta strip. An honest `unchecked` is useful; a

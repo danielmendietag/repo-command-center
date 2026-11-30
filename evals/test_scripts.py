@@ -127,6 +127,38 @@ class Untrusted(unittest.TestCase):
             self.assertEqual(after['findings'][1]['status'], 'unchecked')
             self.assertEqual(len(after['lastVerify']['rejected']), 2)
 
+    def _verify_one(self, cmd, expect):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'reports'))
+            save_text(os.path.join(d, 'README.md'), 'hello\n')
+            path = os.path.join(d, 'reports', 'rcc-state.json')
+            save(path, {'schema': 2, 'runs': [{'date': '2026-11-29'}], 'prompts': [], 'structuralGaps': [],
+                        'findings': [{'id': 'V-01', 'status': 'open', 'verify': {'cmd': cmd, 'expectResolved': expect}}]})
+            r = run('rcc_verify.py', '--state', path)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return json.loads(r.stdout), load(path)
+
+    def test_missing_file_is_stale_not_done(self):
+        summary, after = self._verify_one("grep -n 'hand-authored' renamed-away.md", 'absent')
+        f = after['findings'][0]
+        self.assertEqual(f['status'], 'stale')
+        self.assertNotIn('closedOn', f)
+        self.assertIn('exit 2', f['verify']['lastError'])
+        self.assertEqual([s['id'] for s in summary['stale']], ['V-01'])
+        self.assertEqual(summary['closed'], [])
+        self.assertEqual([s['id'] for s in after['lastVerify']['stale']], ['V-01'])
+
+    def test_no_match_still_resolves_absent(self):
+        summary, after = self._verify_one("grep -n 'hand-authored' README.md", 'absent')
+        self.assertEqual(after['findings'][0]['status'], 'done')
+        self.assertEqual(summary['closed'], ['V-01'])
+        self.assertEqual(summary['stale'], [])
+
+    def test_missing_path_under_ls_is_an_answer(self):
+        summary, after = self._verify_one('ls .github/workflows 2>/dev/null', 'non-empty')
+        self.assertEqual(after['findings'][0]['status'], 'open')
+        self.assertEqual(summary['stale'], [])
+
     def test_hostile_repo_text_renders_as_text(self):
         st = load(os.path.join(FIX, 'rcc-state.json'))
         with tempfile.TemporaryDirectory() as d:

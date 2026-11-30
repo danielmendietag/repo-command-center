@@ -405,6 +405,33 @@ def is_resolved(expect, result):
     return result == expect
 
 
+# Exit codes that mean "this program could not answer", as opposed to "the answer is no".
+# grep 1 = no match, test 1 = false, ls on a missing path = "it is not there": all normal answers.
+_ERROR_FROM = {'grep': 2, 'jq': 2, 'git': 2, 'find': 2, 'cat': 1, 'wc': 1, 'stat': 1}
+
+
+def could_not_run(cmd, returncode):
+    """Why an exit status means the verify command could not run, or None when its output
+    is an answer. Under sh a pipeline's status is its last stage's, so that stage decides."""
+    if returncode in (126, 127):
+        return f'exit {returncode}: command not found or not executable'
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:
+        return None
+    last = 0
+    for i, t in enumerate(toks):
+        if t == '|':
+            last = i + 1
+    prog = toks[last] if last < len(toks) else ''
+    floor = _ERROR_FROM.get(prog)
+    if floor is not None and returncode >= floor:
+        return f'exit {returncode} from {prog}: the command could not run (path gone, bad arguments or missing tool)'
+    return None
+
+
 # ----------------------------------------------------------------- contrast
 def luminance(hexcol):
     h = hexcol.lstrip('#')

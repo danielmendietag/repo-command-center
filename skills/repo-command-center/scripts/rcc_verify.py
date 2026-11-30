@@ -7,8 +7,10 @@ A stored command is untrusted input: each one must pass the allowlist in rcc_lib
 it runs. A rejected command is never executed; its item is marked `unchecked` and listed
 under `rejected` in the summary so the audit can report it as a finding.
 
-Status is derived from output only:  resolved -> done,  not resolved -> open,
-done -> open again is reported as a regression.  Exit code: 0 ok, 2 if anything was rejected.
+Status is derived from output:  resolved -> done,  not resolved -> open,  done -> open again
+is reported as a regression. A command whose exit status says it could not run (the path is
+gone, the tool is missing) is never read as an answer: its item becomes `stale`.
+Exit code: 0 ok, 2 if anything was rejected.
 """
 import argparse
 import datetime
@@ -18,16 +20,17 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rcc_lib import check_command, dump_json, is_resolved, load_json
+from rcc_lib import check_command, could_not_run, dump_json, is_resolved, load_json
 
 
 def run(cmd, cwd, timeout):
+    """Returns (stdout, returncode, error). error is set only when the command did not finish."""
     try:
         p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout,
                            env={'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'LC_ALL': 'C.UTF-8', 'GIT_OPTIONAL_LOCKS': '0'})
-        return p.stdout.strip()[:2000], None
+        return p.stdout.strip()[:2000], p.returncode, None
     except subprocess.TimeoutExpired:
-        return '', f'timed out after {timeout}s'
+        return '', None, f'timed out after {timeout}s'
 
 
 def main():
@@ -42,7 +45,7 @@ def main():
     a = ap.parse_args()
     state = load_json(a.state)
     cwd = os.path.abspath(a.cwd or os.path.join(os.path.dirname(os.path.abspath(a.state)), '..'))
-    summary = {'date': a.date, 'cwd': cwd, 'checked': 0, 'closed': [], 'regressed': [], 'stillOpen': [], 'stillDone': [], 'rejected': [], 'skipped': []}
+    summary = {'date': a.date, 'cwd': cwd, 'checked': 0, 'closed': [], 'regressed': [], 'stillOpen': [], 'stillDone': [], 'stale': [], 'rejected': [], 'skipped': []}
     groups = [('findings', state.get('findings', [])), ('structuralGaps', state.get('structuralGaps', [])), ('prompts', state.get('prompts', []))]
     for kind, items in groups:
         for it in items:
@@ -65,12 +68,20 @@ def main():
             if a.check_only:
                 summary['checked'] += 1
                 continue
-            out, err = run(cmd, cwd, a.timeout)
+            out, returncode, err = run(cmd, cwd, a.timeout)
             if err:
                 summary['rejected'].append({'id': it['id'], 'cmd': cmd, 'reason': err})
                 it['status'] = 'unchecked'
                 continue
             summary['checked'] += 1
+            broken = could_not_run(cmd, returncode)
+            if broken:
+                # not an answer: do not close, do not regress, do not touch closedOn
+                summary['stale'].append({'id': it['id'], 'cmd': cmd, 'reason': broken})
+                it['status'] = 'stale'
+                v['lastResult'], v['lastChecked'], v['lastError'] = out, a.date, broken
+                continue
+            v.pop('lastError', None)
             before = it.get('status', 'open')
             resolved = is_resolved(v.get('expectResolved'), out)
             v.pop('rejected', None)
@@ -87,7 +98,7 @@ def main():
             else:
                 summary['stillOpen'].append(it['id'])
     if not a.dry_run and not a.check_only:
-        state['lastVerify'] = {k: summary[k] for k in ('date', 'closed', 'regressed', 'rejected')}
+        state['lastVerify'] = {k: summary[k] for k in ('date', 'closed', 'regressed', 'stale', 'rejected')}
         dump_json(a.state, state)
     print(json.dumps(summary, indent=1, ensure_ascii=False))
     return 2 if summary['rejected'] else 0
