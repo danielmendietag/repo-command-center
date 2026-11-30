@@ -24,7 +24,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rcc_lib import check_command, could_not_run, dump_json, is_resolved, load_json
+from rcc_lib import check_command, could_not_run, dump_json, is_resolved, load_json, resolve_root
 from rcc_verify import run
 
 
@@ -63,12 +63,12 @@ def main():
     ap.add_argument('action', choices=['prepare', 'finish', 'abandon'])
     ap.add_argument('prompt_id')
     ap.add_argument('--state')
-    ap.add_argument('--root', default='.')
+    ap.add_argument('--root', default=None, help='default: the repository whose record is --state, else the current directory')
     ap.add_argument('--date', default=datetime.date.today().isoformat())
     a = ap.parse_args()
     if not re.fullmatch(r'P-\d{2,4}', a.prompt_id):
         return refuse('prompt id must look like P-07')
-    root = os.path.abspath(a.root)
+    root = resolve_root(a.state, a.root, default='.') if a.state else os.path.abspath(a.root or '.')
     if sh(['git', 'rev-parse', '--is-inside-work-tree'], root)[1] != 'true':
         return refuse('the target is not a git repository; the fix loop needs branches and worktrees')
     top, wt, pfile = paths(root, a.prompt_id)
@@ -115,7 +115,7 @@ def main():
             f.write(f'# {a.prompt_id} · {title(p)}\n\nWork ONLY inside: {wt}\nBranch: {branch}\n'
                     f'Acceptance test (run from the worktree root): {v["cmd"]}\nPasses when the output is: {v.get("expectResolved")}\n\n'
                     f'## Repo briefing\n\n{st.get("briefing", "").rstrip()}\n\n## Prompt\n\n{p.get("body", "").rstrip()}\n')
-        print(json.dumps({'ok': True, 'worktree': wt, 'branch': branch, 'promptFile': pfile, 'verify': v['cmd'],
+        print(json.dumps({'ok': True, 'root': top, 'worktree': wt, 'branch': branch, 'promptFile': pfile, 'verify': v['cmd'],
                           'expectResolved': v.get('expectResolved'), 'before': before, 'closes': p.get('findings', [])}, indent=1))
         return 0
     # finish

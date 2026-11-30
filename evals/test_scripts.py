@@ -199,6 +199,49 @@ class Render(unittest.TestCase):
                         '--html', os.path.join(d, 'repo-command-center-command-center-2026-11-29.html'))
                 self.assertEqual(c.returncode, 0, c.stdout)
 
+class RecordPointer(unittest.TestCase):
+    STATE = {'schema': 2, 'runs': [{'date': '2026-11-29'}], 'prompts': [], 'structuralGaps': [],
+             'findings': [{'id': 'V-01', 'status': 'open', 'verify': {'cmd': 'test -f README.md', 'expectResolved': 'absent'}}]}
+
+    def _repo(self, d, pointer):
+        repo, rec = os.path.join(d, 'repo'), os.path.join(d, 'elsewhere')
+        os.makedirs(repo); os.makedirs(rec)
+        subprocess.run(['git', 'init', '-q', repo], check=True)
+        save_text(os.path.join(repo, 'README.md'), 'x\n')
+        if pointer:
+            save_text(os.path.join(repo, '.rcc-record'), pointer + '\n')
+        state = os.path.join(rec, 'rcc-state.json')
+        save(state, self.STATE)
+        return repo, state
+
+    def _verify_from(self, repo, state):
+        return subprocess.run([sys.executable, os.path.join(SCRIPTS, 'rcc_verify.py'), '--state', state, '--dry-run'],
+                              cwd=repo, capture_output=True, text=True)
+
+    def test_pointer_makes_the_repo_the_root(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo, state = self._repo(d, '../elsewhere')
+            r = self._verify_from(repo, state)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue(os.path.samefile(json.loads(r.stdout)['cwd'], repo))
+
+    def test_without_a_pointer_the_old_default_holds(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo, state = self._repo(d, None)
+            r = self._verify_from(repo, state)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue(os.path.samefile(json.loads(r.stdout)['cwd'], d))
+
+    def test_absolute_or_home_pointer_is_refused_with_the_reason(self):
+        for bad in ('/tmp/reports', '~/reports'):
+            with tempfile.TemporaryDirectory() as d:
+                repo, state = self._repo(d, bad)
+                r = self._verify_from(repo, state)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn('relative to the target root', r.stderr)
+
+
+class StateChecks(unittest.TestCase):
     def test_watch_kind_audit_leaves_scores_for_the_audit(self):
         st = load(os.path.join(FIX, 'rcc-state.json'))
         for kind in ('watch', 'audit'):

@@ -22,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from rcc_lib import dump_json, load_json
+from rcc_lib import dump_json, load_json, resolve_root
 
 
 def git(root, *args):
@@ -38,7 +38,7 @@ def main():
     ap.add_argument('--skill-version', default=None)
     ap.add_argument('--kind', choices=['watch', 'audit'], default='watch')
     a = ap.parse_args()
-    root = os.path.abspath(a.root or os.path.join(os.path.dirname(os.path.abspath(a.state)), '..'))
+    root = resolve_root(a.state, a.root)
     v = subprocess.run([sys.executable, os.path.join(HERE, 'rcc_verify.py'), '--state', a.state, '--cwd', root, '--date', a.date],
                        capture_output=True, text=True)
     if v.returncode not in (0, 2):

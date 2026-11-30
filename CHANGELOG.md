@@ -1,6 +1,8 @@
 # Changelog
 
-IDs in parentheses refer to the 2026-11-29 self-audit (`../reports/rcc-state.json`).
+IDs in parentheses in entries up to 2.0.0 belong to an earlier self-audit record that was
+removed; they do not match the current record, which was started as a new baseline on
+2026-11-29 and is located by `.rcc-record`.
 
 ## 2.0.0 — 2026-11-29
 

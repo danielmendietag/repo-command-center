@@ -117,7 +117,19 @@ Degrade visibly: a missing CLI is a footnote, not a failure.
 **Where the record goes.** `reports/` at the target root. If the target is not
 a git repository, or is itself a package that gets zipped or published, ask
 where `reports/` should go before writing — the default would ship the report
-inside the thing it describes.
+inside the thing it describes. When the record goes anywhere other than
+`reports/`, write a one-line pointer file, `.rcc-record`, at the target root:
+the path of the record directory relative to the target root (for example
+`../reports`). Tell the user you wrote it and ask them to commit it; without
+it the next run cannot find the record. A relative path only — the scripts
+refuse an absolute path or one starting with `~`, which would mean something
+else on another machine.
+
+**Finding the record.** The record directory is the path in `.rcc-record` if
+that file exists at the target root, otherwise `reports/`. Every mode resolves
+it this way, and every `reports/…` path below stands for it. The scripts
+apply the same rule to find the repo root when run from inside the repo; run
+from anywhere else, pass `--root <repo root>`.
 
 ### Step 1: Evidence sweep
 
@@ -136,16 +148,17 @@ evidence you need.
 
 **Prior state decides the run, on file existence alone:**
 
-- **No `reports/rcc-state.json` and no prior report → baseline.** Go as deep
+- **No `rcc-state.json` in the record directory (Step 0, "Finding the
+  record") and no prior report → baseline.** Go as deep
   as the repo supports. This run defines the vocabulary (IDs, verify
   commands, dimension weights) every later run reuses.
 - **Anything prior exists → delta.** Start with
   `python3 scripts/rcc_watch.py --state reports/rcc-state.json --kind audit`.
   It runs every stored verify command and tells you what closed, what
   regressed, and which files changed since the recorded commit. With
-  `--kind audit` the run entry it appends has its scores left empty. Statuses come from that output,
-  never from your reading of old prose. Then sweep the changed files for new
-  findings.
+  `--kind audit` the run entry it appends has its scores left empty.
+  Statuses come from that output, never from your reading of old prose. Then
+  sweep the changed files for new findings.
 
 **IDs are permanent.** Reuse the prior ID for the same piece of work, never
 recycle a retired ID, never renumber to fix ordering. Read
@@ -286,9 +299,15 @@ result, report the path. If Spanish was requested and the content file has no
 `"es"` strings, add them to the content file first — that is the only writing
 this mode does.
 
+If there is no record (Step 0, "Finding the record"), say so, name the two
+places that were checked — `.rcc-record` and `reports/` — and stop. Do not
+render a fixture or start an audit unasked.
+
 ## Watch
 
-For a repo that already has a record. No interview, no tabs.
+For a repo that already has a record. No interview, no tabs. If none is found
+(Step 0, "Finding the record"), say so, name the two places that were checked,
+and stop; an audit is the user's call.
 
 ```bash
 python3 $S/rcc_watch.py --state reports/rcc-state.json
@@ -304,7 +323,7 @@ and how to put a watch on a schedule.
 ## Fix
 
 One prompt, one worktree, one commit — and the finding's own verify command
-decides whether the work is done.
+decides whether the work is done. The record is found as in Step 0.
 
 ```bash
 python3 $S/rcc_fix.py prepare P-NN --state reports/rcc-state.json

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the verify commands stored in rcc-state.json and record what they return.
 
-    rcc_verify.py --state reports/rcc-state.json [--cwd REPO_ROOT] [--dry-run] [--only ID ...]
+    rcc_verify.py --state reports/rcc-state.json [--root REPO_ROOT] [--dry-run] [--only ID ...]
 
 A stored command is untrusted input: each one must pass the allowlist in rcc_lib before
 it runs. A rejected command is never executed; its item is marked `unchecked` and listed
@@ -20,7 +20,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rcc_lib import check_command, could_not_run, dump_json, is_resolved, load_json
+from rcc_lib import check_command, could_not_run, dump_json, is_resolved, load_json, resolve_root
 
 
 def run(cmd, cwd, timeout):
@@ -36,7 +36,10 @@ def run(cmd, cwd, timeout):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--state', required=True)
-    ap.add_argument('--cwd', default=None, help='where to run the commands; default: context.answers.verify_cwd is NOT trusted, so this defaults to the parent of the state file\'s directory')
+    ap.add_argument('--root', '--cwd', dest='cwd', default=None,
+                    help='where to run the commands. Nothing stored in the state file is trusted for this. Default: the git '
+                         'top level of the current directory when its record (.rcc-record, else reports/) is this state file; '
+                         'otherwise the parent of the state file\'s directory')
     ap.add_argument('--dry-run', action='store_true', help='check and run, print the summary, do not write the state file')
     ap.add_argument('--check-only', action='store_true', help='validate the commands against the allowlist without running any')
     ap.add_argument('--only', nargs='*', help='limit to these IDs')
@@ -44,7 +47,7 @@ def main():
     ap.add_argument('--timeout', type=int, default=20)
     a = ap.parse_args()
     state = load_json(a.state)
-    cwd = os.path.abspath(a.cwd or os.path.join(os.path.dirname(os.path.abspath(a.state)), '..'))
+    cwd = resolve_root(a.state, a.cwd)
     summary = {'date': a.date, 'cwd': cwd, 'checked': 0, 'closed': [], 'regressed': [], 'stillOpen': [], 'stillDone': [], 'stale': [], 'rejected': [], 'skipped': []}
     groups = [('findings', state.get('findings', [])), ('structuralGaps', state.get('structuralGaps', [])), ('prompts', state.get('prompts', []))]
     for kind, items in groups:

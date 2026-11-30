@@ -5,6 +5,9 @@ than a photograph.
 
 ## Find the prior state
 
+`reports/` below is the record directory; SKILL.md Step 0 ("Finding the
+record") says how it is located.
+
 ```bash
 cat reports/rcc-state.json 2>/dev/null | head -5
 ls -t reports/*-command-center-*.html 2>/dev/null | head -3
