@@ -125,16 +125,34 @@ Before running one, confirm it passes this allowlist:
 - The first word of every pipeline stage is one of: `grep`, `ls`, `test`,
   `find`, `wc`, `jq`, `cat`, `stat`, `diff`, `sort`, `head`, `tail`, `tr`,
   `cut`, `uniq`, or `git` with a read-only subcommand (`rev-parse`, `log`,
-  `diff`, `ls-files`, `show`, `status`, `tag`, `branch --list`).
-- Outside quotes it contains none of: `;`, `&`, `&&`, `||`, `>`, `<`, `(`,
-  `)`. Outside *single* quotes it contains no backtick and no `$` — so
-  quote patterns with single quotes. No newline anywhere. No `find` with
-  `-exec` / `-delete`, no `sort -o`.
-- The only redirection permitted is a trailing `2>/dev/null`.
-- Every path is relative and stays inside the repo (no leading `/`, no `..`,
-  no `~`), and no path names a secret file (`.env`, keys, certificates).
+  `diff`, `ls-files`, `show`, `status`, `tag`, `shortlog`, `describe`,
+  `for-each-ref`).
 - Later pipeline stages are limited to `grep`, `wc`, `jq`, `sort`, `head`,
   `tail`, `tr`, `cut`, `uniq`.
+- Outside quotes it contains none of: `;`, `&`, `&&`, `||`, `>`, `<`, `(`,
+  `)`. Outside *single* quotes it contains no backtick, no `$` and no `{` —
+  so quote patterns with single quotes. No newline anywhere.
+- The only redirection permitted is a trailing `2>/dev/null`.
+- Every path is relative and stays inside the repo, on every stage: no
+  leading `/`, no `..`, no `~`, no option that carries one (`--x=/…`), no
+  `--files0-from`, and no glob on a dot-name (`.*`, `.e*`), which can match
+  the parent directory or a dotfile.
+- No path names a secret file (`.env`, keys, certificates), including after
+  a colon (`git show HEAD:.env`) or in `--include=`.
+- Nothing that writes or runs something else:
+  - `find` without `-exec`, `-ok`, `-delete`, `-fprint*`, `-fls`;
+  - `sort` without `-o`/`--output`/`--compress-program`;
+  - `uniq` with at most one file (a second one is its output);
+  - `git` without `--output`, `--ext-diff`, `--textconv`, and `git tag` only
+    in its listing forms (`git tag`, `-l`, `--contains`, `--merged`, …);
+  - `jq` without `-f`, `--rawfile`, `--slurpfile`, `--argfile`, `-L`.
+- `grep`: no `-f`/`--file`. A recursive grep names a subdirectory or carries
+  `--include=`; one over the whole repo (`.` or no path) is rejected. When
+  `-e` is used, every other operand is a file and is checked as one.
+
+This narrows what a stored command can reach; it is not a sandbox. A
+recursive grep over a named directory still reads whatever that directory
+holds, and a symlink inside the repo is followed.
 
 Write verify commands so they pass: one pipeline, single-quoted patterns,
 relative paths, a count or a match as output.

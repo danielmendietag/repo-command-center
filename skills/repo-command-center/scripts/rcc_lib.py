@@ -175,6 +175,15 @@ FIRST_OK = {'grep', 'ls', 'test', 'find', 'wc', 'jq', 'cat', 'stat', 'diff', 'gi
 LATER_OK = {'grep', 'wc', 'jq', 'sort', 'head', 'tail', 'tr', 'cut', 'uniq'}
 GIT_OK = {'rev-parse', 'log', 'diff', 'ls-files', 'show', 'status', 'tag', 'shortlog', 'describe', 'for-each-ref'}
 FIND_BAD = {'-exec', '-execdir', '-ok', '-okdir', '-delete', '-fprint', '-fprintf', '-fls', '-fprint0'}
+FIND_PATTERN_OPTS = {'-name', '-iname', '-path', '-ipath', '-wholename', '-iwholename', '-regex', '-iregex'}
+GIT_BAD_OPTS = ('--output', '--ext-diff', '--textconv')
+GIT_TAG_LIST_OPTS = {'-l', '--list', '--contains', '--no-contains', '--points-at', '--merged', '--no-merged'}
+GIT_TAG_WRITE_LONG = ('--delete', '--force', '--annotate', '--sign', '--local-user', '--message', '--file', '--edit',
+                      '--create-reflog', '--cleanup', '--verify')
+GIT_TAG_WRITE_SHORT = set('dfasumFev')
+JQ_FILE_OPTS = ('-f', '--from-file', '--rawfile', '--slurpfile', '--argfile', '-L', '--library-path')
+GREP_VALUE_SHORT = set('mABCdD')
+_DOT_GLOB = re.compile(r'(^|/)\.[^/]*[*?\[]')
 
 
 def _outside_single_quotes(cmd):
@@ -186,6 +195,150 @@ def _outside_single_quotes(cmd):
         if not quoted:
             out.append(ch)
     return ''.join(out), quoted
+
+
+def _grep_args(args):
+    """Split grep's arguments. Returns (reason, exempt) where `exempt` holds the indexes of
+    the tokens that are patterns (free text, never a path). Everything else is checked as a path."""
+    exempt, explicit, recursive, include, files = set(), False, False, False, []
+    i, only_positionals = 0, False
+    while i < len(args):
+        a = args[i]
+        if only_positionals or not a.startswith('-') or a == '-':
+            files.append(i)
+        elif a == '--':
+            only_positionals = True
+        elif a.startswith('--'):
+            name = a.split('=', 1)[0]
+            if name == '--file':
+                return 'grep --file reads patterns from a file', exempt
+            if name == '--regexp':
+                explicit = True
+                if '=' in a:
+                    exempt.add(i)
+                else:
+                    exempt.add(i + 1)
+                    i += 1
+            elif name in ('--recursive', '--dereference-recursive') or a == '--directories=recurse':
+                recursive = True
+            elif name == '--include':
+                include = True
+        else:
+            cluster = a[1:]
+            for n, c in enumerate(cluster):
+                rest = cluster[n + 1:]
+                if c == 'f':
+                    return 'grep -f reads patterns from a file', exempt
+                if c == 'e':
+                    explicit = True
+                    if rest:
+                        exempt.add(i)
+                    else:
+                        exempt.add(i + 1)
+                        i += 1
+                    break
+                if c in GREP_VALUE_SHORT:
+                    if c in 'dD' and (rest or (args[i + 1] if i + 1 < len(args) else '')) == 'recurse':
+                        recursive = True
+                    if not rest:
+                        exempt.add(i + 1)
+                        i += 1
+                    break
+                if c in 'rR':
+                    recursive = True
+        i += 1
+    if not explicit and files:
+        exempt.add(files.pop(0))
+    if recursive and not include:
+        if not files or any(args[f].rstrip('/') in ('.', '*', '') for f in files):
+            return 'recursive grep over the whole repo can read secret files; name a subdirectory or add --include=', exempt
+    return None, exempt
+
+
+def _path_reason(a):
+    """Why a token that names a file is outside policy, or None."""
+    if a == '/dev/null':
+        return None
+    if a.startswith('~') or a.startswith('/'):
+        return f'path outside the repo: {a!r}'
+    if re.search(r'(^|/)\.\.(/|$)', a):
+        return f'path escapes the repo: {a!r}'
+    if _DOT_GLOB.search(a):
+        return f'glob can match the parent directory or a dotfile: {a!r}'
+    if is_secret_path(a) or (':' in a and is_secret_path(a.rsplit(':', 1)[1])):
+        return f'names a secret-shaped file: {a!r}'
+    return None
+
+
+def _stage_reason(prog, args):
+    exempt = set()
+    if prog == 'grep':
+        why, exempt = _grep_args(args)
+        if why:
+            return why
+    elif prog == 'jq':
+        if any(a == o or a.startswith(o + '=') for a in args for o in JQ_FILE_OPTS):
+            return 'jq option that reads another file'
+        first = next((i for i, a in enumerate(args) if not a.startswith('-')), None)
+        if first is not None:
+            exempt.add(first)
+    elif prog == 'tr':
+        exempt = set(range(len(args)))
+    elif prog == 'cut':
+        exempt = {i for i, a in enumerate(args) if len(a) == 1 or (i and args[i - 1] == '-d')}
+    elif prog == 'find':
+        if any(a in FIND_BAD for a in args):
+            return 'find with an executing or deleting action'
+        exempt = {i for i, a in enumerate(args) if i and args[i - 1] in FIND_PATTERN_OPTS}
+    elif prog == 'sort':
+        if any(a.startswith('-o') or a.startswith('--output') or a.startswith('--compress-program') for a in args):
+            return 'sort writing to a file or running a program'
+    elif prog == 'uniq':
+        skip, positional = False, 0
+        for a in args:
+            if skip:
+                skip = False
+            elif a in ('-f', '-s', '-w'):
+                skip = True
+            elif not a.startswith('-'):
+                positional += 1
+        if positional > 1:
+            return 'uniq with a second file argument writes to that file'
+    elif prog == 'git':
+        if args and args[0].startswith('-'):
+            return 'git options before the subcommand are not allowed'
+        sub = next((a for a in args if not a.startswith('-')), None)
+        if sub not in GIT_OK:
+            return f'git {sub} is not a read-only subcommand on the allowlist'
+        if any(a.startswith(GIT_BAD_OPTS) for a in args):
+            return 'git option that writes a file or runs an external program'
+        if sub == 'tag':
+            rest = args[args.index('tag') + 1:]
+            for a in rest:
+                if a.startswith('--'):
+                    if a.split('=', 1)[0] in GIT_TAG_WRITE_LONG:
+                        return 'git tag in a form that creates, deletes or verifies a tag'
+                elif a.startswith('-') and set(a[1:]) & GIT_TAG_WRITE_SHORT:
+                    return 'git tag in a form that creates, deletes or verifies a tag'
+            if any(not a.startswith('-') for a in rest) and not any(a.split('=', 1)[0] in GIT_TAG_LIST_OPTS for a in rest):
+                return 'git tag with a name creates a tag; use -l to list'
+    for i, a in enumerate(args):
+        if i in exempt or a == '/dev/null':
+            continue
+        if a.startswith('--files0-from'):
+            return 'reads a list of file names from another file'
+        if '=/' in a or '=~' in a:
+            return f'option carries a path outside the repo: {a!r}'
+        if a.startswith('-'):
+            if re.search(r'(^|/|=)\.\.(/|$)', a):
+                return f'path escapes the repo: {a!r}'
+            if a.startswith('--') and '=' in a and is_secret_path(a.split('=', 1)[1]):
+                return f'names a secret-shaped file: {a!r}'
+            continue
+        why = _path_reason(a)
+        if why:
+            return why
+    return None
 
 
 def check_command(cmd):
@@ -201,6 +354,8 @@ def check_command(cmd):
     for bad in ('`', '$'):
         if bad in bare:
             return f'contains {bad!r} outside single quotes (expansion or substitution)'
+    if '{' in bare:
+        return "contains '{' outside single quotes (brace expansion)"
     try:
         lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
         lex.whitespace_split = True
@@ -234,39 +389,9 @@ def check_command(cmd):
             return f'program must be a bare name: {prog!r}'
         if prog not in (FIRST_OK if n == 0 else LATER_OK):
             return f'{prog!r} is not on the allowlist' + ('' if n == 0 else ' for a later pipeline stage')
-        args = st[1:]
-        if prog == 'git':
-            sub = next((a for a in args if not a.startswith('-')), None)
-            if args and args[0].startswith('-'):
-                return 'git options before the subcommand are not allowed'
-            if sub not in GIT_OK:
-                return f'git {sub} is not a read-only subcommand on the allowlist'
-        if prog == 'find' and any(a in FIND_BAD for a in args):
-            return 'find with an executing or deleting action'
-        if prog == 'sort' and any(a == '-o' or a.startswith('--output') for a in args):
-            return 'sort writing to a file'
-        for a in args:
-            if a == '/dev/null':
-                continue
-            if a.startswith('~') or (a.startswith('/') and prog != 'grep' and prog != 'jq' and prog != 'tr' and prog != 'cut'):
-                return f'path outside the repo: {a!r}'
-            if re.search(r'(^|/)\.\.(/|$)', a):
-                return f'path escapes the repo: {a!r}'
-            if not a.startswith('-') and is_secret_path(a):
-                return f'names a secret-shaped file: {a!r}'
-    if stages[0][0] in ('grep', 'jq'):
-        # the pattern is the first non-option argument; any later absolute path is a file
-        seen_pattern = False
-        for a in stages[0][1:]:
-            if a.startswith('-') and a != '--':
-                continue
-            if a == '--':
-                continue
-            if not seen_pattern:
-                seen_pattern = True
-                continue
-            if a.startswith('/') and a != '/dev/null':
-                return f'path outside the repo: {a!r}'
+        why = _stage_reason(prog, st[1:])
+        if why:
+            return why
     return None
 
 
