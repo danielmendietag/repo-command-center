@@ -4,6 +4,39 @@ IDs in parentheses in entries up to 2.0.0 belong to an earlier self-audit record
 removed; they do not match the current record, which was started as a new baseline on
 2026-11-29 and is located by `.rcc-record`.
 
+## Unreleased
+
+IDs here refer to the current record (baseline 2026-11-29).
+
+**Added**
+- `.rcc-record`: a one-line pointer file at the target root holding the record directory when
+  it is not `reports/`. `SKILL.md` Step 0 states the lookup order once; Render and Watch say
+  what to do when no record is found (V-05, P-03).
+- `rcc_verify.py --root` (alias of `--cwd`). `rcc_verify.py`, `rcc_watch.py` and `rcc_fix.py`
+  use the git top level of the current directory when its record is the `--state` file (P-03).
+- `stale` status set by the scripts: a verify command whose exit status says it could not run
+  (path gone, tool missing) no longer closes its item. Reason in `verify.lastError`, listed
+  under `stale` in the summary and counted in the brief (V-02, P-02).
+- `rcc_watch.py --kind audit`: the run entry a delta audit fills in, with scores left null;
+  `rcc_check.py` fails until they are filled (V-06, P-08).
+
+**Changed**
+- Verify allowlist tightened: no file writes through `uniq`, `sort -o`, `git --output=` or
+  `git tag`; no reads outside the repo or of secret-shaped files through `grep -e`, later
+  pipeline stages, `--files0-from`, `git show REV:path` or whole-repo recursive grep.
+  `state-schema.md` now matches the code (F-25-A08, F-25-A01, V-01, P-01).
+- `rcc_fix.py`: refuses when the verify command cannot run, and a timeout is reported instead
+  of raising (P-02).
+- Reference files: v1 markup instructions and the "How this is applied in v2" banners removed
+  from `diagrams.md`, `prompt-library.md`, `baseline-diff.md`, `tab-depth.md` and
+  `design-system.md` — 980 to 865 lines (V-04, P-07).
+
+**Known, not fixed**
+- The allowlist still approves some write and whole-repo-read spellings, for example
+  `sort -uo FILE` and `grep -r X ./.` (V-07, V-08, P-09).
+- The fixture render test reads a sibling folder outside the repo and fails on a clean
+  clone (V-03, P-04).
+
 ## 2.0.0 — 2026-11-29
 
 The record is the product; the report is a rendering of it.
