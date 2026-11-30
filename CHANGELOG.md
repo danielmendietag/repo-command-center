@@ -17,6 +17,8 @@ IDs here refer to the current record (baseline 2026-11-29).
 - `stale` status set by the scripts: a verify command whose exit status says it could not run
   (path gone, tool missing) no longer closes its item. Reason in `verify.lastError`, listed
   under `stale` in the summary and counted in the brief (V-02, P-02).
+- `.github/workflows/tests.yml`: the script tests run on every push and pull request, with
+  both actions pinned by commit SHA and read-only permissions (G-02, P-05).
 - `rcc_watch.py --kind audit`: the run entry a delta audit fills in, with scores left null;
   `rcc_check.py` fails until they are filled (V-06, P-08).
 
@@ -35,12 +37,14 @@ IDs here refer to the current record (baseline 2026-11-29).
 - Reference files: v1 markup instructions and the "How this is applied in v2" banners removed
   from `diagrams.md`, `prompt-library.md`, `baseline-diff.md`, `tab-depth.md` and
   `design-system.md` — 980 to 865 lines (V-04, P-07).
+- The fixture render test builds the v1 tree from the `v1.0.0` tag instead of reading a
+  sibling folder, so the suite passes on a clean clone; without the tag it is skipped
+  (V-03, P-04).
 
 **Known, not fixed**
 - The allowlist is a filter, not a sandbox: a recursive grep over a named directory reads
   whatever is in it, and `git show`/`git log -p` print whatever was committed.
-- The fixture render test reads a sibling folder outside the repo and fails on a clean
-  clone (V-03, P-04).
+- The eval set still has one fixture of three and no recorded model-driven run (G-01, P-06).
 
 ## 2.0.0 — 2026-11-29
 
