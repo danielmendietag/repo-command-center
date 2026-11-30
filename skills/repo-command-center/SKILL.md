@@ -13,7 +13,7 @@ description: >-
   invoke it as a slash command from inside a working directory. Also use it
   when someone needs a stakeholder-facing artifact about a repo rather than a
   chat answer.
-allowed-tools: Read, Glob, Grep, Write, Bash, WebFetch
+allowed-tools: Read, Glob, Grep, Write, Bash
 ---
 
 # Repo Command Center

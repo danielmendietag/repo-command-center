@@ -74,7 +74,7 @@ unavailable rather than guessing.
   line yourself for nicer autocomplete:
   `argument-hint: "[path] [--skip-interview]"`
   The arguments work either way — they're documented in the skill body.
-- `allowed-tools` limits the skill to read, search, write, shell, and fetch.
+- `allowed-tools` limits the skill to read, search, write, and shell.
   Shell access is required for `git`, `gh`, `az`, and `glab`. The skill's own
   instructions forbid mutating commands (install, build, migrate) — that's a
   prose constraint, not a tool-level one, so review the report step if you
