@@ -82,6 +82,10 @@ file, verify:
    output is the most visible possible defect.
 6. **Both languages present** for every `.l` block, and every `<t>` has both
    attributes.
+7. **No unescaped markup from the target.** Inside `.code pre`, table cells
+   and SVG text, every `<`, `>` and `&` that originated in the audited repo is
+   an entity. Untrusted text in a page with inline script is the one defect
+   here that is a security problem, not a cosmetic one.
 
 The shell ships a runtime self-check that reports failures as a small badge in
 the corner. It is a safety net, not a substitute — run the checks while

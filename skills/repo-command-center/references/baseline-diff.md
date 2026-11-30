@@ -98,7 +98,8 @@ that the comparison is partial.
 ## Determining what happened to each prompt
 
 Do not trust the recorded `status` — it was written before any of the work
-happened. **Run the stored `verify` command** and compare against
+happened. **Run the stored `verify` command** (once it passes the allowlist
+in `state-schema.md`) and compare against
 `expectResolved`. That is a mechanical check, not a judgment, and it is the
 core defence against a delta run inventing progress:
 
