@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Mechanical tests for the scripts. Run:  python3 evals/test_scripts.py"""
 import copy
+import io
 import json
 import os
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 
@@ -204,11 +206,31 @@ class Untrusted(unittest.TestCase):
 
 
 class Render(unittest.TestCase):
+    """The self-audit fixture describes the v1 package, so it is rendered against the tree at
+    the tag FIXTURE_TAG, materialised from git once for the class."""
+    FIXTURE_TAG = 'v1.0.0'
+
+    @classmethod
+    def setUpClass(cls):
+        repo = os.path.join(HERE, '..')
+        try:
+            a = subprocess.run(['git', '-C', repo, 'archive', '--format=tar', cls.FIXTURE_TAG], capture_output=True)
+        except OSError as e:
+            raise unittest.SkipTest(f'git is not available ({e}); the fixture tree cannot be materialised')
+        if a.returncode != 0:
+            raise unittest.SkipTest(f'no {cls.FIXTURE_TAG} tag in this clone (shallow or tagless: fetch tags to run this test): '
+                                    + a.stderr.decode(errors='replace').strip())
+        cls._tree = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls._tree.cleanup)
+        with tarfile.open(fileobj=io.BytesIO(a.stdout)) as tar:
+            tar.extractall(cls._tree.name, filter='data')
+        cls.root = cls._tree.name
+
     def test_fixture_renders_and_checks_clean_in_each_language(self):
         for lang in ('en', 'es', 'both'):
             with tempfile.TemporaryDirectory() as d:
                 r = run('rcc_render.py', '--state', os.path.join(FIX, 'rcc-state.json'), '--content', os.path.join(FIX, 'rcc-content.json'),
-                        '--root', os.path.join(HERE, '..', '..', 'repo-command-center-v1'), '--lang', lang, '--md', '--prompts', '--out-dir', d)
+                        '--root', self.root, '--lang', lang, '--md', '--prompts', '--out-dir', d)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 c = run('rcc_check.py', '--state', os.path.join(FIX, 'rcc-state.json'), '--content', os.path.join(FIX, 'rcc-content.json'),
                         '--html', os.path.join(d, 'repo-command-center-command-center-2026-11-29.html'))

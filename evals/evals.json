@@ -1,10 +1,10 @@
 {
-  "note": "Fixtures are referenced by local path, never vendored. Expectations are mechanical: no assertion depends on wording.",
+  "note": "Fixtures are referenced by local path or by a git tag of this repository (\"git:TAG\"), never vendored. Expectations are mechanical: no assertion depends on wording.",
   "fixtures": [
     {
       "id": "self-audit",
       "kind": "non-git, prompt-only package",
-      "root": "../repo-command-center-v1",
+      "root": "git:v1.0.0",
       "state": "evals/fixtures/self-audit/rcc-state.json",
       "content": "evals/fixtures/self-audit/rcc-content.json",
       "expect": {
