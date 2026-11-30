@@ -78,6 +78,9 @@ def check_state(st, errs, warns):
             break
     if not st.get('runs'):
         errs.append('no runs recorded')
+    elif st['runs'][-1].get('kind') == 'audit' and st['runs'][-1].get('readiness') is None:
+        errs.append('the last run is an audit with no readiness: fill in the run entry rcc_watch.py --kind audit appended '
+                    '(readiness, owasp, owaspEdition, coverage)')
     return seen
 
 

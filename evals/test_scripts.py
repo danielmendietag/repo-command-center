@@ -199,6 +199,32 @@ class Render(unittest.TestCase):
                         '--html', os.path.join(d, 'repo-command-center-command-center-2026-11-29.html'))
                 self.assertEqual(c.returncode, 0, c.stdout)
 
+    def test_watch_kind_audit_leaves_scores_for_the_audit(self):
+        st = load(os.path.join(FIX, 'rcc-state.json'))
+        for kind in ('watch', 'audit'):
+            with tempfile.TemporaryDirectory() as d:
+                os.makedirs(os.path.join(d, 'reports'))
+                p = os.path.join(d, 'reports', 'rcc-state.json')
+                save(p, st)
+                r = run('rcc_watch.py', '--state', p, '--kind', kind)
+                self.assertIn(r.returncode, (0, 2), r.stderr)
+                after = load(p)
+                last = after['runs'][-1]
+                self.assertEqual(len(after['runs']), len(st['runs']) + 1)
+                self.assertEqual(last['kind'], kind)
+                c = run('rcc_check.py', '--state', p)
+                if kind == 'watch':
+                    self.assertEqual(last['carried'], ['readiness', 'owasp', 'coverage'])
+                    self.assertEqual(last['readiness'], st['runs'][-1]['readiness'])
+                    self.assertNotIn('audit with no readiness', c.stdout)
+                else:
+                    self.assertNotIn('carried', last)
+                    for k in ('readiness', 'owasp', 'owaspEdition', 'coverage'):
+                        self.assertIsNone(last[k], k)
+                    self.assertEqual(c.returncode, 1)
+                    self.assertIn('audit with no readiness', c.stdout)
+                    self.assertEqual(run('rcc_brief.py', '--state', p).returncode, 0)
+
     def test_check_catches_a_broken_state(self):
         st = load(os.path.join(FIX, 'rcc-state.json'))
         st['findings'][0]['prompts'] = ['P-99']

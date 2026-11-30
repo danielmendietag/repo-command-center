@@ -140,9 +140,10 @@ evidence you need.
   as the repo supports. This run defines the vocabulary (IDs, verify
   commands, dimension weights) every later run reuses.
 - **Anything prior exists → delta.** Start with
-  `python3 scripts/rcc_watch.py --state reports/rcc-state.json`. It runs every
-  stored verify command and tells you what closed, what regressed, and which
-  files changed since the recorded commit. Statuses come from that output,
+  `python3 scripts/rcc_watch.py --state reports/rcc-state.json --kind audit`.
+  It runs every stored verify command and tells you what closed, what
+  regressed, and which files changed since the recorded commit. With
+  `--kind audit` the run entry it appends has its scores left empty. Statuses come from that output,
   never from your reading of old prose. Then sweep the changed files for new
   findings.
 
@@ -194,7 +195,9 @@ every affected claim `{inf}`.
 
 Write `reports/rcc-state.json` (schema in `references/state-schema.md`):
 findings, structural gaps, prompts with their full bodies, the briefing, the
-run entry, the interview context.
+run entry, the interview context. On a delta, fill in the run entry
+`rcc_watch.py --kind audit` appended (readiness, OWASP counts and edition,
+coverage); do not append another. `rcc_check.py` fails until it is filled.
 
 Every finding and gap carries a `verify` command — deterministic, read-only,
 inside the allowlist — and what its output is when the work is done. Every

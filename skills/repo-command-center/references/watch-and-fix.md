@@ -23,7 +23,8 @@ The script, not you:
   runs or more);
 - appends a run entry with `kind: "watch"`. Readiness, OWASP counts and
   coverage are **carried forward** and listed under `carried`, because they
-  are judgments this run did not re-make.
+  are judgments this run did not re-make. (A delta audit uses `--kind audit`
+  instead; see SKILL.md Step 1.)
 
 What is left for you:
 

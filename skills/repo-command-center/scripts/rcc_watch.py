@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Watch run: re-check the record cheaply and say what changed.
 
-    rcc_watch.py --state reports/rcc-state.json [--root REPO_ROOT] [--date YYYY-MM-DD]
+    rcc_watch.py --state reports/rcc-state.json [--root REPO_ROOT] [--date YYYY-MM-DD] [--kind watch|audit]
 
 Runs every stored verify command (through the allowlist), lists the files that changed
 since the last recorded commit, increments runsOpen on what is still open, and appends a
 run entry. Scores that are judgments (readiness, OWASP) are carried forward and marked
 `carried`; only counts derived from statuses are recomputed. Prints a JSON summary whose
 `changedFiles` is the reading list for the model's judgment pass.
+
+--kind audit is for a delta audit, which re-judges the scores: the appended run entry has
+kind "audit", nothing carried, and readiness, owasp, owaspEdition and coverage set to null
+for the audit to fill in. rcc_check.py fails while they are null.
 """
 import argparse
 import datetime
@@ -32,6 +36,7 @@ def main():
     ap.add_argument('--root', default=None)
     ap.add_argument('--date', default=datetime.date.today().isoformat())
     ap.add_argument('--skill-version', default=None)
+    ap.add_argument('--kind', choices=['watch', 'audit'], default='watch')
     a = ap.parse_args()
     root = os.path.abspath(a.root or os.path.join(os.path.dirname(os.path.abspath(a.state)), '..'))
     v = subprocess.run([sys.executable, os.path.join(HERE, 'rcc_verify.py'), '--state', a.state, '--cwd', root, '--date', a.date],
@@ -64,6 +69,9 @@ def main():
     run.update({'date': a.date, 'commit': head, 'kind': 'watch', 'carried': ['readiness', 'owasp', 'coverage'],
                 'violations': len([f for f in open_f if f.get('tab', 'viol') == 'viol']),
                 'criticals': len([f for f in items if f.get('status', 'open') == 'open' and f.get('severity') == 'critical'])})
+    if a.kind == 'audit':
+        run.pop('carried')
+        run.update({'kind': 'audit', 'readiness': None, 'owasp': None, 'owaspEdition': None, 'coverage': None})
     run.pop('baseline', None)
     run.pop('outputBytes', None)
     if a.skill_version:
