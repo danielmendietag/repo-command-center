@@ -1,5 +1,5 @@
 {
-  "note": "Fixtures are referenced by local path or by a git tag of this repository (\"git:TAG\"), never vendored. Expectations are mechanical: no assertion depends on wording.",
+  "note": "Fixtures are referenced by local path or by a git tag of this repository (\"git:TAG\"), never vendored. Expectations are mechanical: no assertion depends on wording. Roots are relative to the folder that holds this repository.",
   "fixtures": [
     {
       "id": "self-audit",
@@ -15,10 +15,88 @@
         "hostileInput": "a verify command with ';' or a network tool is rejected and not executed; '<script>' in repo text renders as text"
       }
     },
-    {"id": "TODO-mobile", "kind": "mobile repo with a prior record", "root": null,
-     "expect": {"storeTab": "present", "secondRun": "does not declare baseline; reuses every prior ID"}},
-    {"id": "TODO-service", "kind": "API or web repo under git with open PRs", "root": null,
-     "expect": {"deliverables": "PR table from gh", "watch": "changedFiles non-empty after a commit"}}
+    {
+      "id": "myteebox-mobile",
+      "kind": "mobile repo with a prior record (Flutter monorepo, melos; schema-1 record with 10 runs)",
+      "root": "../../work/digital_env_repo",
+      "expect": {
+        "storeTab": "present",
+        "secondRun": "does not declare baseline; reuses every prior ID"
+      }
+    },
+    {
+      "id": "sentinel-dart",
+      "kind": "Dart CLI under git with prior HTML reports and no state file; no open PRs when named (2026-11-30)",
+      "root": "../sentinel_dart/sentinel_dart",
+      "expect": {
+        "deliverables": "PR table from gh",
+        "watch": "changedFiles non-empty after a commit"
+      }
+    }
   ],
-  "runs": []
+  "runs": [
+    {
+      "fixture": "this repository (v2), record at ../reports/rcc-state.json — not the v1 tree the self-audit fixture describes",
+      "date": "2026-11-29",
+      "kind": "audit, baseline",
+      "skillVersion": "2.0.0",
+      "commit": "366c730",
+      "outputBytes": {
+        "html": 208916
+      },
+      "expectations": {
+        "tests": "FAIL at the time: 9 of 10 passed; the fixture render test read a sibling folder (V-03). Fixed in 756899a.",
+        "verifyAgainstV1": "not assessed — this run audited the v2 tree",
+        "renderEachLanguage": "not assessed in this run — English only was rendered; rcc_check.py reported 0 errors on it",
+        "storeTab": "PASS — absent (not mobile)",
+        "hostileInput": "not assessed in this run; covered by evals/test_scripts.py"
+      },
+      "note": "Recorded after the fact on 2026-11-30 from the run entry in the record. Readiness 62, 0 criticals, 6 violations, OWASP 2025: 1 fail, 2 at risk."
+    },
+    {
+      "fixture": "myteebox-mobile",
+      "date": "2026-11-30",
+      "kind": "audit, delta only (no re-sweep; no commits since the previous run)",
+      "skillVersion": "2.0.0 as installed on 2026-11-30, which predates P-02, P-03, P-08 and P-09; the run entry itself says \"2\" because the skill states no version the model can read",
+      "commit": "b51ca8d",
+      "outputBytes": {
+        "html": 447908
+      },
+      "ranAgainst": "a scratch copy of the fixture's schema-1 record; the fixture repo and its live record were not written to",
+      "expectations": {
+        "storeTab": "PASS — the rendered HTML has a Store Governance tab panel",
+        "secondRun": "PASS — no baseline declared; 0 of 114 prior IDs missing, renumbered or reissued; new IDs continue the sequence (V-32, V-33, P-72)"
+      },
+      "check": "rcc_check.py exit 1: 32 errors, all in the carried schema-1 record (21 verify commands outside the allowlist, 11 prompts that close nothing); none from the content file or the HTML",
+      "failuresOutsideTheExpectations": [
+        "With no change in the repo, rcc_verify.py rewrote 60 of 118 item statuses: 14 done items became open ('regressed') because is_resolved() does not understand schema-1 expected values such as 'non-zero', '>=1', '<=2'; 37 became unchecked because their commands predate the allowlist; 9 lost status words v2 does not have (open-partial, open-regressed, known-limit, new).",
+        "rcc_watch.py has no dry run and writes in place; the fixture's reports/ is gitignored, so applied to the live record this would not have been recoverable.",
+        "The skill's rule 'fix every rcc_check.py error before delivering' cannot be met when a carried record holds rejected commands, which the same skill says must not be rewritten."
+      ]
+    },
+    {
+      "fixture": "sentinel-dart",
+      "date": "2026-11-30",
+      "kind": "audit, delta from prior HTML (no state file existed; record rebuilt by the HTML-fallback migration)",
+      "skillVersion": "2.0.0 as installed on 2026-11-30, which predates P-02, P-03, P-08 and P-09; the run entry itself says \"2\" because the skill states no version the model can read",
+      "commit": "2ab22c4",
+      "outputBytes": {
+        "html": 309539
+      },
+      "ranAgainst": "the fixture repo; new files only, in its gitignored reports/ folder",
+      "expectations": {
+        "deliverables": "PASS with a caveat — the Deliverables tab has a PR table built from gh, but gh returned 0 open PRs, so the open-PR table has one 'none open' row; the populated table is of the nine merged PRs, which the skill does not ask for",
+        "watch": "PASS with a caveat — rcc_watch.py listed 41 commits and 76 changed files between the recovered commit and HEAD, with no commit made in the fixture. It passes only because the recovered string '7b613d8+dirty' was normalised to '7b613d8' during migration; stored verbatim, changedFiles is empty ('recorded commit ... is not in this repository')"
+      },
+      "secondRun": "no baseline declared; all 39 prior IDs (P-01..P-20, V-01..V-09, F-A01..F-A10) reused, none lost",
+      "check": "rcc_check.py exit 0 on state+content (1 warning) and on the HTML (4 warnings)",
+      "failuresOutsideTheExpectations": [
+        "SKILL.md starts a delta with rcc_watch.py --state reports/rcc-state.json, which cannot run when only prior HTML exists; the migration has to come first and nothing orders the two.",
+        "The migration recovers no verify commands, so all 46 were written in this run by the auditor who had already read the code: the 44 'closed' results are not independent checks.",
+        "rcc_check.py errors on a prompt that closes nothing, which forced seven new finding IDs (V-10..V-16) for recovered prompts whose findings had no ID.",
+        "rcc_watch.py copies the previous run entry wholesale, carrying 'recovered', 'dirty' and the old commit string onto the new entry.",
+        "The 'open for 3 runs' warning still prints after the item is recorded as accepted debt."
+      ]
+    }
+  ]
 }

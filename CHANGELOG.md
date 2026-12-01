@@ -19,6 +19,9 @@ IDs here refer to the current record (baseline 2026-11-29).
   under `stale` in the summary and counted in the brief (V-02, P-02).
 - `.github/workflows/tests.yml`: the script tests run on every push and pull request, with
   both actions pinned by commit SHA and read-only permissions (G-02, P-05).
+- `evals/evals.json`: the two placeholder fixtures are named (a Flutter monorepo with a
+  schema-1 record, a Dart CLI with prior HTML reports) and the first three runs are recorded,
+  with each expectation marked and what failed outside them (G-01, P-06).
 - `rcc_watch.py --kind audit`: the run entry a delta audit fills in, with scores left null;
   `rcc_check.py` fails until they are filled (V-06, P-08).
 
@@ -44,7 +47,10 @@ IDs here refer to the current record (baseline 2026-11-29).
 **Known, not fixed**
 - The allowlist is a filter, not a sandbox: a recursive grep over a named directory reads
   whatever is in it, and `git show`/`git log -p` print whatever was committed.
-- The eval set still has one fixture of three and no recorded model-driven run (G-01, P-06).
+- A second run on a schema-1 record rewrites statuses it does not understand: expected values
+  such as `non-zero` or `<=2` read as regressions, commands that predate the allowlist become
+  `unchecked`, and status words such as `open-partial` are overwritten. Found by the first
+  eval pass (see `evals/evals.json`, `runs`); not yet in the record.
 
 ## 2.0.0 — 2026-11-29
 
